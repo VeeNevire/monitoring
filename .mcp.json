@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "wsl.exe",
+            "args": [
+                "/home/bayuf/.config/herd-lite/bin/php",
+                "/home/bayuf/project/job/monitoring-produksi-php/artisan",
+                "boost:mcp"
+            ]
+        }
+    }
+}
