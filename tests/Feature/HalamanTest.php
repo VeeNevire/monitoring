@@ -72,7 +72,7 @@ test('forms that fail validation reopen their modal with the errors', function (
         ->assertOk()
         ->assertSee('data-buka-awal', false);
 })->with([
-    'produksi' => ['produksi.index', 'produksi.store', 'POST', ['_form' => 'produksi']],
+    'stok masuk' => ['produksi.index', 'produksi.stok.store', 'POST', ['_form' => 'stok']],
     'selesai downtime' => ['mesin.index', 'downtime.resolve', 'PUT', ['_form' => 'selesai-downtime', '_downtime' => 1, 'action_taken' => 'x']],
     'tambah mesin' => ['master.index', 'master.mesin.store', 'POST', ['_form' => 'mesin-tambah']],
     'target' => ['target.index', 'target.store', 'POST', ['_form' => 'target']],

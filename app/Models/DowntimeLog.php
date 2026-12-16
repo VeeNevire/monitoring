@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'mesin_id', 'shift_id', 'reason_id', 'user_id', 'start_time', 'end_time',
+    'mesin_id', 'reason_id', 'user_id', 'start_time', 'end_time',
     'duration_minutes', 'action_taken', 'status', 'resolved_by',
 ])]
 class DowntimeLog extends Model
@@ -51,14 +51,6 @@ class DowntimeLog extends Model
     public function mesin(): BelongsTo
     {
         return $this->belongsTo(Mesin::class);
-    }
-
-    /**
-     * @return BelongsTo<Shift, $this>
-     */
-    public function shift(): BelongsTo
-    {
-        return $this->belongsTo(Shift::class);
     }
 
     /**

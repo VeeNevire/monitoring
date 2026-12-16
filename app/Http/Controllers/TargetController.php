@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OpenStage;
 use App\Http\Requests\StoreTargetRequest;
 use App\Models\Mesin;
 use App\Models\Product;
-use App\Models\Shift;
+use App\Models\ProsesOpen;
 use App\Models\TargetProduksi;
 use App\Services\ActivityLogger;
-use App\Support\ShiftClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,33 +23,36 @@ class TargetController extends Controller
     {
         $tanggal = $this->validDate($request->query('tanggal'));
         $mesinId = $request->integer('mesin_id') ?: null;
-        $shiftId = $request->integer('shift_id') ?: null;
 
         $targets = TargetProduksi::query()
-            ->with(['mesin:id,name,code', 'product:id,name,sku', 'shift:id,name,start_time,end_time', 'creator:id,full_name'])
+            ->with(['mesin:id,name,code,process_type', 'product:id,name,sku', 'creator:id,full_name'])
+            ->withSum('produksiLogs', 'good_quantity')
             ->when($tanggal, fn (Builder $query) => $query->whereDate('target_date', $tanggal))
             ->when($mesinId, fn (Builder $query) => $query->where('mesin_id', $mesinId))
-            ->when($shiftId, fn (Builder $query) => $query->where('shift_id', $shiftId))
             ->orderByDesc('target_date')
             ->orderBy('id')
             ->paginate(25)
             ->withQueryString();
 
-        $shifts = Shift::query()->orderBy('start_time')->get();
+        $openSelesaiPerTanggal = ProsesOpen::query()
+            ->where('stage', OpenStage::Suhu200Selesai)
+            ->whereNotNull('completed_at')
+            ->get(['mesin_id', 'product_id', 'completed_at'])
+            ->groupBy(fn (ProsesOpen $batch) => $batch->completed_at->toDateString().'_'.$batch->mesin_id.'_'.$batch->product_id)
+            ->map->count();
 
         return view('target.index', [
-            'filter' => ['tanggal' => $tanggal, 'mesin_id' => $mesinId, 'shift_id' => $shiftId],
+            'filter' => ['tanggal' => $tanggal, 'mesin_id' => $mesinId],
             'targets' => $targets,
+            'openSelesaiPerTanggal' => $openSelesaiPerTanggal,
             'daftarMesin' => Mesin::query()->orderBy('code')->get(),
             'daftarProduk' => Product::query()->orderBy('sku')->get(),
-            'daftarShift' => $shifts,
-            'shiftDefault' => ShiftClock::matchingShift($shifts)?->id,
         ]);
     }
 
     public function store(StoreTargetRequest $request): RedirectResponse
     {
-        $target = TargetProduksi::create([...$request->validated(), 'created_by' => $request->user()->id]);
+        $target = TargetProduksi::create([...$request->payload(), 'created_by' => $request->user()->id]);
 
         $this->activityLogger->log($request->user(), 'CREATE', 'TARGET', [
             'target_id' => $target->id,

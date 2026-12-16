@@ -6,7 +6,6 @@ use App\Enums\ProduksiStatus;
 use App\Models\Mesin;
 use App\Models\Product;
 use App\Models\ProduksiLog;
-use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -28,9 +27,9 @@ class ProduksiLogFactory extends Factory
         return [
             'mesin_id' => Mesin::factory(),
             'product_id' => Product::factory(),
-            'shift_id' => Shift::factory(),
             'user_id' => User::factory()->operator(),
             'target_id' => null,
+            'open_batch_id' => null,
             'production_date' => today(),
             'good_quantity' => $good,
             'reject_quantity' => $reject,

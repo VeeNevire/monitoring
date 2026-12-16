@@ -6,7 +6,6 @@ use App\Models\DowntimeLog;
 use App\Models\DowntimeReason;
 use App\Models\Mesin;
 use App\Models\Product;
-use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -61,15 +60,13 @@ test('a machine without history can be deleted', function () {
     expect(Mesin::query()->count())->toBe(0);
 });
 
-test('an admin adds a product, a shift and a downtime reason', function () {
+test('an admin adds a product and a downtime reason', function () {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)->post(route('master.produk.store'), ['sku' => 'BRK-01', 'name' => 'Bracket', 'cycle_time' => 4.5]);
-    $this->actingAs($admin)->post(route('master.shift.store'), ['name' => 'Shift Malam', 'start_time' => '23:00', 'end_time' => '07:00']);
     $this->actingAs($admin)->post(route('master.alasan.store'), ['code' => 'MEC-09', 'category' => DowntimeReason::CATEGORIES[0], 'description' => 'Bearing aus']);
 
     expect(Product::query()->where('sku', 'BRK-01')->exists())->toBeTrue()
-        ->and(Shift::query()->where('name', 'Shift Malam')->value('planned_duration_minutes'))->toBe(480)
         ->and(DowntimeReason::query()->where('code', 'MEC-09')->exists())->toBeTrue();
 });
 

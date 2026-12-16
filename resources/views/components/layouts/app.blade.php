@@ -1,10 +1,10 @@
 @props(['judul' => null, 'menu' => null, 'segar' => 15])
 {{-- Kerangka halaman aplikasi: sidebar, bar atas, dan konten. $segar: detik antar pembaruan otomatis (null = mati). --}}
 @use('App\Support\Format')
-@use('App\Support\ShiftClock')
+@use('App\Support\WorkdayClock')
 @php
     $pengguna = auth()->user();
-    $shift = ShiftClock::progress();
+    $hari = WorkdayClock::progress();
 @endphp
 <x-layouts.dasar :judul="$judul" kelas-body="min-h-svh bg-permukaan text-tinta">
     <div data-shell @if ($segar) data-segar-interval="{{ $segar }}" @endif>
@@ -37,7 +37,7 @@
                     </button>
                     <div class="min-w-0">
                         <p class="truncate text-[14px] font-semibold">{{ Format::tanggalPanjang() }}</p>
-                        <p class="angka truncate text-[12px] text-tinta-2">{{ $shift['label'] }}, {{ $shift['jam'] }}</p>
+                        <p class="angka truncate text-[12px] text-tinta-2">{{ $hari['label'] }}, {{ $hari['jam'] }}</p>
                     </div>
                     <div class="ml-auto flex items-center gap-2">
                         <div id="segar-status-lini" data-segar>

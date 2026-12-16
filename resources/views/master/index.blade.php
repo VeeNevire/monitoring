@@ -8,7 +8,6 @@
     $tabs = [
         'mesin' => ['Mesin', 'cog'],
         'produk' => ['Produk', 'package'],
-        'shift' => ['Shift Kerja', 'clock'],
         'downtime' => ['Alasan Downtime', 'alert-circle'],
     ];
     if ($isAdmin) {
@@ -21,7 +20,7 @@
     ];
 @endphp
 <x-layouts.app judul="Master Data" menu="master" :segar="null">
-    <x-kepala-halaman judul="Master Data" deskripsi="Kelola referensi master data mesin, produk, shift, alasan downtime, dan pengguna." />
+    <x-kepala-halaman judul="Master Data" deskripsi="Kelola referensi master data mesin, produk, alasan downtime, dan pengguna." />
 
     <nav class="mb-6 flex flex-wrap gap-2 border-b border-garis pb-3" aria-label="Jenis master data">
         @foreach ($tabs as $kunci => [$label, $ikon])
@@ -186,67 +185,6 @@
                     <div class="flex gap-2 pt-2">
                         <button type="button" data-tutup-modal class="tombol-garis flex-1">Batal</button>
                         <button type="submit" class="tombol-utama flex-1" data-label-sibuk="Menyimpan…"><x-ikon name="plus" class="size-4" /> Tambah Produk</button>
-                    </div>
-                </form>
-            </x-modal>
-        @endif
-    @endif
-
-    @if ($tab === 'shift')
-        @if ($isAdmin)
-            <div class="mb-4 flex justify-end">
-                <button type="button" class="tombol-utama" data-buka-modal="modal-shift"><x-ikon name="plus" class="size-4" /> Tambah Shift</button>
-            </div>
-        @endif
-        <x-kartu judul="Daftar Jadwal Shift" :keterangan="$daftarShift->count().' shift terkonfigurasi'">
-            @if ($daftarShift->isEmpty())
-                <x-kosong pesan="Belum ada shift." />
-            @else
-                <div class="-mx-5 overflow-x-auto">
-                    <table class="w-full min-w-[34rem] border-collapse text-left text-kecil">
-                        <thead>
-                            <tr class="border-b border-garis text-tinta-2">
-                                <th class="py-2.5 pl-5 pr-3 font-medium">Shift</th>
-                                <th class="px-3 py-2.5 font-medium">Jam Kerja</th>
-                                <th class="py-2.5 pl-3 pr-5 text-right font-medium">Durasi Terencana</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-garis">
-                            @foreach ($daftarShift as $s)
-                                <tr>
-                                    <td class="py-3 pl-5 pr-3 font-semibold text-tinta">{{ $s->name }}</td>
-                                    <td class="px-3 py-3 font-mono">{{ $s->start_time }} — {{ $s->end_time }}</td>
-                                    <td class="py-3 pl-3 pr-5 text-right font-bold">{{ $s->planned_duration_minutes }} menit</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </x-kartu>
-        @if ($isAdmin)
-            @php $buka = $formLama === 'shift'; @endphp
-            <x-modal id="modal-shift" judul="Tambah Shift Kerja" deskripsi="Atur jam mulai, jam selesai, dan durasi rencana shift." :buka="$buka">
-                <form method="POST" action="{{ route('master.shift.store') }}" class="space-y-3.5" data-kirim-sekali>
-                    @csrf
-                    <input type="hidden" name="_form" value="shift">
-                    <x-bidang label="Nama Shift" for="sh-name" name="name">
-                        <input id="sh-name" name="name" required maxlength="100" placeholder="Contoh: Shift 4 (Lembur)" value="{{ $buka ? old('name') : '' }}" class="kolom" @error('name') aria-invalid="true" @enderror>
-                    </x-bidang>
-                    <div class="grid grid-cols-2 gap-2">
-                        <x-bidang label="Jam Mulai" for="sh-start" name="start_time">
-                            <input id="sh-start" name="start_time" required type="time" value="{{ $buka ? old('start_time') : '07:00' }}" class="kolom" @error('start_time') aria-invalid="true" @enderror>
-                        </x-bidang>
-                        <x-bidang label="Jam Selesai" for="sh-end" name="end_time">
-                            <input id="sh-end" name="end_time" required type="time" value="{{ $buka ? old('end_time') : '15:00' }}" class="kolom" @error('end_time') aria-invalid="true" @enderror>
-                        </x-bidang>
-                    </div>
-                    <x-bidang label="Durasi Rencana (Menit)" for="sh-dur" name="planned_duration_minutes">
-                        <input id="sh-dur" name="planned_duration_minutes" required type="number" min="1" max="1440" value="{{ $buka ? old('planned_duration_minutes') : '480' }}" class="kolom" @error('planned_duration_minutes') aria-invalid="true" @enderror>
-                    </x-bidang>
-                    <div class="flex gap-2 pt-2">
-                        <button type="button" data-tutup-modal class="tombol-garis flex-1">Batal</button>
-                        <button type="submit" class="tombol-utama flex-1" data-label-sibuk="Menyimpan…"><x-ikon name="plus" class="size-4" /> Tambah Shift</button>
                     </div>
                 </form>
             </x-modal>

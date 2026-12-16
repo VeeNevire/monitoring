@@ -15,10 +15,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class ReportService
 {
-    /**
-     * Waktu terencana standar per shift bila data shift tidak tersedia.
-     */
-    public const DEFAULT_SHIFT_MINUTES = 480;
+    public const DEFAULT_PLANNED_MINUTES = 480;
 
     /**
      * Cycle time ideal default (detik) bila produk tidak punya cycle time.
@@ -32,14 +29,13 @@ class ReportService
      *
      * @return array{summary: array{total_records: int, total_quantity: int, total_good: int, total_reject: int, reject_rate_percentage: float}, records: Collection<int, ProduksiLog>}
      */
-    public function productionReport(?string $startDate, ?string $endDate, ?int $mesinId = null, ?int $shiftId = null): array
+    public function productionReport(?string $startDate, ?string $endDate, ?int $mesinId = null): array
     {
         $records = ProduksiLog::query()
-            ->with(['mesin', 'product', 'shift', 'operator:id,full_name'])
+            ->with(['mesin', 'product', 'openBatch', 'operator:id,full_name'])
             ->when($startDate, fn (Builder $query) => $query->whereDate('production_date', '>=', $startDate))
             ->when($endDate, fn (Builder $query) => $query->whereDate('production_date', '<=', $endDate))
             ->when($mesinId, fn (Builder $query) => $query->where('mesin_id', $mesinId))
-            ->when($shiftId, fn (Builder $query) => $query->where('shift_id', $shiftId))
             ->orderBy('production_date')
             ->orderBy('id')
             ->get();
@@ -68,7 +64,7 @@ class ReportService
     public function downtimeReport(?string $startDate, ?string $endDate, ?int $mesinId = null, ?int $reasonId = null): array
     {
         $records = DowntimeLog::query()
-            ->with(['mesin', 'reason', 'shift', 'reporter:id,full_name', 'resolver:id,full_name'])
+            ->with(['mesin', 'reason', 'reporter:id,full_name', 'resolver:id,full_name'])
             ->when($startDate, fn (Builder $query) => $query->whereDate('start_time', '>=', $startDate))
             ->when($endDate, fn (Builder $query) => $query->whereDate('start_time', '<=', $endDate))
             ->when($mesinId, fn (Builder $query) => $query->where('mesin_id', $mesinId))
@@ -116,7 +112,7 @@ class ReportService
             ->get();
 
         $productionLogs = ProduksiLog::query()
-            ->with(['product:id,cycle_time', 'shift:id,planned_duration_minutes'])
+            ->with(['product:id,cycle_time'])
             ->whereIn('mesin_id', $machines->modelKeys())
             ->when($startDate, fn (Builder $query) => $query->whereDate('production_date', '>=', $startDate))
             ->when($endDate, fn (Builder $query) => $query->whereDate('production_date', '<=', $endDate))
@@ -155,11 +151,9 @@ class ReportService
             $goodQuantity = (int) $logs->sum('good_quantity');
             $downtimeMinutes = (int) $downtimes->sum(fn (DowntimeLog $log) => $log->duration_minutes ?? 0);
 
-            // Waktu terencana = jumlah kombinasi unik tanggal + shift × durasi shift (minimal satu shift).
-            $plannedMinutes = $logs
-                ->unique(fn (ProduksiLog $log) => $log->production_date->toDateString().'_'.$log->shift_id)
-                ->sum(fn (ProduksiLog $log) => $log->shift?->planned_duration_minutes ?: self::DEFAULT_SHIFT_MINUTES);
-            $plannedMinutes = max(self::DEFAULT_SHIFT_MINUTES, $plannedMinutes);
+            // Waktu terencana = jumlah tanggal produksi unik × waktu operasional harian standar.
+            $uniqueDays = max(1, $logs->unique(fn (ProduksiLog $log) => $log->production_date->toDateString())->count());
+            $plannedMinutes = $uniqueDays * self::DEFAULT_PLANNED_MINUTES;
 
             // Cycle time ideal rata-rata tertimbang volume produk.
             $weightedCycleTime = $logs->sum(fn (ProduksiLog $log) => ($log->product?->cycle_time ?: self::DEFAULT_CYCLE_TIME_SECONDS) * $log->total_quantity);
@@ -238,14 +232,14 @@ class ReportService
             ->get();
 
         $recentProductions = ProduksiLog::query()
-            ->with(['mesin:id,name,code', 'product:id,name,sku', 'shift:id,name', 'operator:id,full_name'])
+            ->with(['mesin:id,name,code', 'product:id,name,sku', 'openBatch:id,batch_code,jig_count', 'operator:id,full_name'])
             ->latest()
             ->latest('id')
             ->limit(5)
             ->get();
 
         $oeeToday = $this->oeeCalculator->calculate(
-            $totalMachines > 0 ? $totalMachines * self::DEFAULT_SHIFT_MINUTES : self::DEFAULT_SHIFT_MINUTES,
+            $totalMachines > 0 ? $totalMachines * self::DEFAULT_PLANNED_MINUTES : self::DEFAULT_PLANNED_MINUTES,
             $downtimeMinutes,
             self::DEFAULT_CYCLE_TIME_SECONDS,
             $totalActual,
@@ -292,10 +286,21 @@ class ReportService
             return [];
         }
 
-        $hourlyTarget = (int) Mesin::query()
-            ->when($mesinId, fn (Builder $query) => $query->whereKey($mesinId))
-            ->get(['capacity_per_hour'])
-            ->sum(fn (Mesin $mesin) => $mesin->capacity_per_hour ?: 100);
+        $targetBatch = TargetProduksi::query()
+            ->whereDate('target_date', $date)
+            ->when($mesinId, fn (Builder $query) => $query->where('mesin_id', $mesinId))
+            ->get(['target_quantity', 'target_open_batches']);
+
+        if ($targetBatch->isNotEmpty()) {
+            $hourlyTarget = (int) round($targetBatch->sum(
+                fn (TargetProduksi $t) => $t->target_quantity / max(1, $t->target_open_batches),
+            ));
+        } else {
+            $hourlyTarget = (int) Mesin::query()
+                ->when($mesinId, fn (Builder $query) => $query->whereKey($mesinId))
+                ->get(['capacity_per_hour'])
+                ->sum(fn (Mesin $mesin) => $mesin->capacity_per_hour ?: 1500);
+        }
 
         return $logs
             ->groupBy(fn (ProduksiLog $log) => $log->created_at->format('H').':00')

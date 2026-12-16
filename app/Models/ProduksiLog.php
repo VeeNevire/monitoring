@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'mesin_id', 'product_id', 'shift_id', 'user_id', 'target_id', 'production_date',
+    'mesin_id', 'product_id', 'user_id', 'target_id', 'open_batch_id', 'production_date',
     'total_quantity', 'good_quantity', 'reject_quantity', 'notes', 'status', 'verified_by', 'verified_at',
 ])]
 class ProduksiLog extends Model
@@ -52,11 +52,11 @@ class ProduksiLog extends Model
     }
 
     /**
-     * @return BelongsTo<Shift, $this>
+     * @return BelongsTo<ProsesOpen, $this>
      */
-    public function shift(): BelongsTo
+    public function openBatch(): BelongsTo
     {
-        return $this->belongsTo(Shift::class);
+        return $this->belongsTo(ProsesOpen::class, 'open_batch_id');
     }
 
     /**

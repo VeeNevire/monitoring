@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\MachineProcessType;
 use App\Enums\MachineStatus;
 use App\Models\Mesin;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,6 +22,7 @@ class MesinFactory extends Factory
         return [
             'code' => 'MCH-'.fake()->unique()->numerify('###'),
             'name' => 'Mesin '.fake()->unique()->words(2, true),
+            'process_type' => MachineProcessType::Gerek,
             'status' => MachineStatus::Idle,
             'capacity_per_hour' => fake()->numberBetween(60, 150),
         ];

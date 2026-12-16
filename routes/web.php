@@ -27,12 +27,20 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/produksi', [ProduksiController::class, 'index'])->name('produksi.index');
-    Route::post('/produksi', [ProduksiController::class, 'store'])
-        ->middleware('role:OPERATOR,ADMIN,SUPERVISOR')
-        ->name('produksi.store');
+    Route::middleware('role:OPERATOR,ADMIN,SUPERVISOR')->group(function () {
+        Route::post('/produksi', [ProduksiController::class, 'store'])->name('produksi.store');
+        Route::post('/produksi/stok-masuk', [ProduksiController::class, 'storeStokMasuk'])->name('produksi.stok.store');
+        Route::post('/produksi/pasang-jig', [ProduksiController::class, 'storePasangJig'])->name('produksi.jig.store');
+        Route::post('/produksi/gerek/{jig}/lanjut', [ProduksiController::class, 'advanceGerek'])->name('produksi.gerek.advance');
+        Route::post('/produksi/open', [ProduksiController::class, 'storeOpenBatch'])->name('produksi.open.store');
+        Route::post('/produksi/open/{openBatch}/lanjut', [ProduksiController::class, 'advanceOpen'])->name('produksi.open.advance');
+    });
     Route::post('/produksi/{produksi}/verifikasi', [ProduksiController::class, 'verify'])
         ->middleware('role:SUPERVISOR,ADMIN')
         ->name('produksi.verify');
+    Route::put('/produksi/stok-masuk/{stokMasuk}', [ProduksiController::class, 'auditStokMasuk'])
+        ->middleware('role:SUPERVISOR,ADMIN')
+        ->name('produksi.stok.audit');
 
     Route::get('/mesin', [MesinController::class, 'index'])->name('mesin.index');
     Route::patch('/mesin/{mesin}/status', [MesinController::class, 'updateStatus'])
@@ -65,7 +73,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/mesin', [MasterDataController::class, 'storeMesin'])->name('mesin.store');
         Route::delete('/mesin/{mesin}', [MasterDataController::class, 'destroyMesin'])->name('mesin.destroy');
         Route::post('/produk', [MasterDataController::class, 'storeProduct'])->name('produk.store');
-        Route::post('/shift', [MasterDataController::class, 'storeShift'])->name('shift.store');
         Route::post('/alasan-downtime', [MasterDataController::class, 'storeDowntimeReason'])->name('alasan.store');
         Route::post('/pengguna', [MasterDataController::class, 'storeUser'])->name('pengguna.store');
     });

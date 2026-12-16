@@ -23,7 +23,6 @@ class DowntimeLogFactory extends Factory
     {
         return [
             'mesin_id' => Mesin::factory(),
-            'shift_id' => null,
             'reason_id' => DowntimeReason::factory(),
             'user_id' => User::factory()->operator(),
             'start_time' => now()->subMinutes(30),

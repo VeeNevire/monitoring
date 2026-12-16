@@ -15,9 +15,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('mesin_id')->constrained('mesin');
             $table->foreignId('product_id')->constrained('products');
-            $table->foreignId('shift_id')->constrained('shifts');
             $table->foreignId('user_id')->constrained('users');
             $table->foreignId('target_id')->nullable()->constrained('target_produksi')->nullOnDelete();
+            $table->foreignId('open_batch_id')->nullable()->constrained('proses_opens')->nullOnDelete();
             $table->date('production_date');
             $table->unsignedInteger('total_quantity');
             $table->unsignedInteger('good_quantity');

@@ -2,7 +2,6 @@
 
 use App\Models\Mesin;
 use App\Models\Product;
-use App\Models\Shift;
 use App\Models\TargetProduksi;
 use App\Models\User;
 
@@ -10,7 +9,6 @@ test('a supervisor creates a target', function () {
     $data = [
         'mesin_id' => Mesin::factory()->create()->id,
         'product_id' => Product::factory()->create()->id,
-        'shift_id' => Shift::factory()->create()->id,
         'target_date' => today()->toDateString(),
         'target_quantity' => 800,
     ];
@@ -22,14 +20,34 @@ test('a supervisor creates a target', function () {
     expect(TargetProduksi::query()->sole()->target_quantity)->toBe(800);
 });
 
-test('a duplicate target for the same machine, product, shift and date is rejected', function () {
+test('a supervisor creates a daily open target with auto calculated quantity (6 open x 6 jig x 250 stay)', function () {
+    $data = [
+        'mesin_id' => Mesin::factory()->create()->id,
+        'product_id' => Product::factory()->create()->id,
+        'target_date' => today()->toDateString(),
+        'target_open_batches' => 6,
+        'jigs_per_batch' => 6,
+        'stay_per_jig' => 250,
+    ];
+
+    $this->actingAs(User::factory()->supervisor()->create())
+        ->post(route('target.store'), $data)
+        ->assertSessionHas('toast.title', 'Target produksi disimpan');
+
+    $target = TargetProduksi::query()->sole();
+    expect($target->target_open_batches)->toBe(6)
+        ->and($target->jigs_per_batch)->toBe(6)
+        ->and($target->stay_per_jig)->toBe(250)
+        ->and($target->target_quantity)->toBe(9000);
+});
+
+test('a duplicate target for the same machine, product and date is rejected', function () {
     $target = TargetProduksi::factory()->create();
 
     $this->actingAs(User::factory()->admin()->create())
         ->post(route('target.store'), [
             'mesin_id' => $target->mesin_id,
             'product_id' => $target->product_id,
-            'shift_id' => $target->shift_id,
             'target_date' => $target->target_date->toDateString(),
             'target_quantity' => 500,
         ])

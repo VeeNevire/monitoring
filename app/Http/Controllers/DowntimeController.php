@@ -17,7 +17,6 @@ class DowntimeController extends Controller
         $downtime = $this->downtimeService->create($request->user(), [
             'mesin_id' => $request->integer('mesin_id'),
             'reason_id' => $request->integer('reason_id'),
-            'shift_id' => $request->integer('shift_id') ?: null,
             'start_time' => $request->startTime(),
             'action_taken' => $request->validated('action_taken'),
         ]);

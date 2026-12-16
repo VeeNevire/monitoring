@@ -1,11 +1,13 @@
+@use('App\Enums\MachineProcessType')
 @use('App\Enums\Role')
 @use('App\Support\Format')
 @php
     $bisaKelola = auth()->user()->hasRole(Role::Admin, Role::Supervisor);
     $formGagal = old('_form') === 'target';
+    $mesinOpenDefault = $daftarMesin->firstWhere('process_type', MachineProcessType::Open)?->id ?? $daftarMesin->first()?->id;
 @endphp
 <x-layouts.app judul="Target Produksi" menu="target" :segar="null">
-    <x-kepala-halaman judul="Target Produksi" deskripsi="Atur dan pantau target kuantitas produksi per mesin, produk, shift, dan tanggal." />
+    <x-kepala-halaman judul="Target Produksi Harian" deskripsi="Standar target harian: 6× masuk Mesin Open × 6 jig × 250 pcs = 9.000 pcs Stay Spion Depan per hari." />
 
     <form method="GET" action="{{ route('target.index') }}" role="search" aria-label="Filter target" class="mb-5 flex flex-wrap items-center gap-2" data-kirim-otomatis>
         <input type="date" name="tanggal" aria-label="Tanggal Target" value="{{ $filter['tanggal'] }}" class="kolom-kecil angka">
@@ -13,12 +15,6 @@
             <option value="">Semua mesin</option>
             @foreach ($daftarMesin as $m)
                 <option value="{{ $m->id }}" @selected($filter['mesin_id'] === $m->id)>[{{ $m->code }}] {{ $m->name }}</option>
-            @endforeach
-        </select>
-        <select name="shift_id" aria-label="Shift" class="kolom-kecil">
-            <option value="">Semua shift</option>
-            @foreach ($daftarShift as $s)
-                <option value="{{ $s->id }}" @selected($filter['shift_id'] === $s->id)>{{ $s->name }}</option>
             @endforeach
         </select>
         @if (array_filter($filter))
@@ -44,8 +40,9 @@
                             <th class="py-2.5 pl-5 pr-3 font-medium">Tanggal</th>
                             <th class="px-3 py-2.5 font-medium">Mesin</th>
                             <th class="px-3 py-2.5 font-medium">Produk</th>
-                            <th class="px-3 py-2.5 font-medium">Shift</th>
-                            <th class="px-3 py-2.5 text-right font-medium">Target Qty</th>
+                            <th class="px-3 py-2.5 font-medium">Rincian Open &amp; Jig</th>
+                            <th class="px-3 py-2.5 text-right font-medium">Target / Hari</th>
+                            <th class="px-3 py-2.5 text-right font-medium">Capaian</th>
                             <th class="px-3 py-2.5 text-center font-medium">Dibuat Oleh</th>
                             @if ($bisaKelola)
                                 <th class="py-2.5 pl-3 pr-5 text-right font-medium">Aksi</th>
@@ -64,8 +61,20 @@
                                     <span class="font-medium text-tinta">{{ $t->product->name }}</span>
                                     <span class="block text-[11px] text-tinta-2">{{ $t->product->sku }}</span>
                                 </td>
-                                <td class="px-3 py-3">{{ $t->shift->name }}</td>
+                                @php
+                                    $kunciCapaian = $t->target_date->toDateString().'_'.$t->mesin_id.'_'.$t->product_id;
+                                    $openSelesai = (int) ($openSelesaiPerTanggal[$kunciCapaian] ?? 0);
+                                    $goodSelesai = (int) ($t->produksi_logs_sum_good_quantity ?? 0);
+                                @endphp
+                                <td class="px-3 py-3 text-tinta-2">
+                                    <span class="font-semibold text-tinta">{{ $t->target_open_batches }}× Open</span>
+                                    <span class="block text-[11px]">{{ $t->jigs_per_batch }} jig/open · {{ Format::angka($t->stay_per_jig) }} pcs/jig</span>
+                                </td>
                                 <td class="px-3 py-3 text-right font-extrabold text-sinyal">{{ Format::angka($t->target_quantity) }} pcs</td>
+                                <td class="px-3 py-3 text-right">
+                                    <span class="font-semibold {{ $openSelesai >= $t->target_open_batches ? 'text-andon-hijau' : 'text-tinta' }}">{{ $openSelesai }} / {{ $t->target_open_batches }}× Open</span>
+                                    <span class="block text-[11px] text-tinta-2">{{ Format::angka($goodSelesai) }} pcs bagus</span>
+                                </td>
                                 <td class="px-3 py-3 text-center text-tinta-2">{{ $t->creator?->full_name ?? '-' }}</td>
                                 @if ($bisaKelola)
                                     <td class="py-3 pl-3 pr-5 text-right">
@@ -88,42 +97,55 @@
     </x-kartu>
 
     @if ($bisaKelola)
-        <x-modal id="modal-target" judul="Buat Target Produksi" deskripsi="Tentukan target output per mesin, produk, dan shift." :buka="$formGagal">
-            <form method="POST" action="{{ route('target.store') }}" class="space-y-4" data-kirim-sekali>
+        <x-modal id="modal-target" judul="Buat Target Produksi Harian" deskripsi="Standar: 6× masuk Mesin Open × 6 jig × 250 pcs = 9.000 pcs/hari." :buka="$formGagal">
+            <form method="POST" action="{{ route('target.store') }}" class="grid grid-cols-2 gap-3.5" data-kirim-sekali>
                 @csrf
                 <input type="hidden" name="_form" value="target">
-                <x-bidang label="Mesin" for="t-mesin" name="mesin_id">
+                <x-bidang label="Mesin" for="t-mesin" name="mesin_id" class="col-span-2">
                     <select id="t-mesin" name="mesin_id" required class="kolom" @error('mesin_id') aria-invalid="true" @enderror>
                         @foreach ($daftarMesin as $m)
-                            <option value="{{ $m->id }}" @selected((int) old('mesin_id') === $m->id)>[{{ $m->code }}] {{ $m->name }}</option>
+                            <option value="{{ $m->id }}" @selected((int) ($formGagal ? old('mesin_id') : $mesinOpenDefault) === $m->id)>[{{ $m->code }}] {{ $m->name }}</option>
                         @endforeach
                     </select>
                 </x-bidang>
-                <x-bidang label="Produk" for="t-produk" name="product_id">
+                <x-bidang label="Produk" for="t-produk" name="product_id" class="col-span-2">
                     <select id="t-produk" name="product_id" required class="kolom" @error('product_id') aria-invalid="true" @enderror>
                         @foreach ($daftarProduk as $prd)
-                            <option value="{{ $prd->id }}" @selected((int) old('product_id') === $prd->id)>{{ $prd->sku }} — {{ $prd->name }}</option>
+                            <option value="{{ $prd->id }}" @selected((int) ($formGagal ? old('product_id') : $daftarProduk->first()?->id) === $prd->id)>{{ $prd->sku }} — {{ $prd->name }}</option>
                         @endforeach
                     </select>
                 </x-bidang>
-                <x-bidang label="Shift Kerja" for="t-shift" name="shift_id">
-                    <select id="t-shift" name="shift_id" required class="kolom" @error('shift_id') aria-invalid="true" @enderror>
-                        @foreach ($daftarShift as $s)
-                            <option value="{{ $s->id }}" @selected((int) ($formGagal ? old('shift_id') : $daftarShift->first()?->id) === $s->id)>{{ $s->name }} ({{ $s->start_time }}-{{ $s->end_time }})</option>
-                        @endforeach
-                    </select>
-                </x-bidang>
-                <x-bidang label="Tanggal Rencana" for="t-tgl" name="target_date">
+                <x-bidang label="Tanggal Target" for="t-tgl" name="target_date" class="col-span-2">
                     <input id="t-tgl" name="target_date" type="date" required value="{{ $formGagal ? old('target_date') : today()->toDateString() }}" class="kolom angka" @error('target_date') aria-invalid="true" @enderror>
                 </x-bidang>
-                <x-bidang label="Target Kuantitas (pcs)" for="t-qty" name="target_quantity">
-                    <input id="t-qty" name="target_quantity" type="number" min="1" step="1" required value="{{ $formGagal ? old('target_quantity') : '' }}" placeholder="Contoh: 1000" class="kolom angka" @error('target_quantity') aria-invalid="true" @enderror>
+                <x-bidang label="Masuk Open / Hari" for="t-batches" name="target_open_batches">
+                    <input id="t-batches" name="target_open_batches" type="number" min="1" max="100" required value="{{ $formGagal ? old('target_open_batches') : 6 }}" class="kolom angka" oninput="window.hitungTargetHarian && window.hitungTargetHarian()">
                 </x-bidang>
-                <button type="submit" class="tombol-utama w-full" data-label-sibuk="Menyimpan Target…">
+                <x-bidang label="Jig per Open" for="t-jigs" name="jigs_per_batch">
+                    <input id="t-jigs" name="jigs_per_batch" type="number" min="1" max="6" required value="{{ $formGagal ? old('jigs_per_batch') : 6 }}" class="kolom angka" oninput="window.hitungTargetHarian && window.hitungTargetHarian()">
+                </x-bidang>
+                <x-bidang label="Isi per Jig (pcs)" for="t-stay" name="stay_per_jig">
+                    <input id="t-stay" name="stay_per_jig" type="number" min="1" max="10000" required value="{{ $formGagal ? old('stay_per_jig') : 250 }}" class="kolom angka" oninput="window.hitungTargetHarian && window.hitungTargetHarian()">
+                </x-bidang>
+                <x-bidang label="Total Target (pcs/hari)" for="t-qty" name="target_quantity">
+                    <input id="t-qty" name="target_quantity" type="number" min="1" step="1" required value="{{ $formGagal ? old('target_quantity') : 9000 }}" class="kolom angka font-bold" @error('target_quantity') aria-invalid="true" @enderror>
+                </x-bidang>
+                <button type="submit" class="tombol-utama col-span-2 w-full" data-label-sibuk="Menyimpan Target…">
                     <x-ikon name="plus" class="size-4" />
                     Simpan Target
                 </button>
             </form>
         </x-modal>
+        <script>
+            window.hitungTargetHarian = function () {
+                const b = parseInt(document.getElementById('t-batches')?.value || '0', 10);
+                const j = parseInt(document.getElementById('t-jigs')?.value || '0', 10);
+                const s = parseInt(document.getElementById('t-stay')?.value || '0', 10);
+                const qty = document.getElementById('t-qty');
+                if (qty && b > 0 && j > 0 && s > 0) {
+                    qty.value = b * j * s;
+                }
+            };
+        </script>
     @endif
 </x-layouts.app>

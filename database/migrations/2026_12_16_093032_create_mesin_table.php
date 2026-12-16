@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('code', 50)->unique();
             $table->string('name', 100);
+            $table->enum('process_type', ['GEREK', 'OPEN', 'LAINNYA'])->default('GEREK');
             $table->enum('status', ['RUNNING', 'IDLE', 'DOWNTIME', 'MAINTENANCE'])->default('IDLE');
             $table->unsignedInteger('capacity_per_hour')->nullable();
             $table->timestamps();

@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\Mesin;
 use App\Models\Product;
-use App\Models\Shift;
 use App\Models\TargetProduksi;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,9 +23,11 @@ class TargetProduksiFactory extends Factory
         return [
             'mesin_id' => Mesin::factory(),
             'product_id' => Product::factory(),
-            'shift_id' => Shift::factory(),
             'target_date' => today(),
-            'target_quantity' => fake()->numberBetween(500, 2000),
+            'target_open_batches' => 6,
+            'jigs_per_batch' => 6,
+            'stay_per_jig' => 250,
+            'target_quantity' => 9000,
             'created_by' => User::factory()->supervisor(),
         ];
     }

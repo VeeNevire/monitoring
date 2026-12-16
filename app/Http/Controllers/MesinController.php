@@ -6,10 +6,8 @@ use App\Http\Requests\UpdateMesinStatusRequest;
 use App\Models\DowntimeLog;
 use App\Models\DowntimeReason;
 use App\Models\Mesin;
-use App\Models\Shift;
 use App\Services\ActivityLogger;
 use App\Services\ReportService;
-use App\Support\ShiftClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +35,6 @@ class MesinController extends Controller
             ->limit(50)
             ->get();
 
-        $shifts = Shift::query()->orderBy('start_time')->get();
         $oee = $this->reportService->oeeReport($today, $today);
 
         return view('mesin.index', [
@@ -47,8 +44,6 @@ class MesinController extends Controller
             'downtimes' => $downtimes,
             'oeePerMesin' => collect($oee['machines'])->keyBy('mesin_id'),
             'daftarAlasan' => DowntimeReason::query()->orderBy('code')->get(),
-            'daftarShift' => $shifts,
-            'shiftDefault' => ShiftClock::matchingShift($shifts)?->id,
         ]);
     }
 

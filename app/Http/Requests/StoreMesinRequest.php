@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\MachineProcessType;
 use App\Enums\MachineStatus;
 use App\Enums\Role;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -31,6 +32,7 @@ class StoreMesinRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'min:2', 'max:50', Rule::unique('mesin', 'code')],
             'name' => ['required', 'string', 'min:2', 'max:100'],
+            'process_type' => ['nullable', Rule::enum(MachineProcessType::class)],
             'capacity_per_hour' => ['nullable', 'integer', 'min:1', 'max:4294967295'],
             'status' => ['required', Rule::enum(MachineStatus::class)],
         ];

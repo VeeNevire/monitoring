@@ -22,7 +22,6 @@ class StoreProduksiRequest extends FormRequest
         return [
             'mesin_id' => ['required', 'integer', 'exists:mesin,id'],
             'product_id' => ['required', 'integer', 'exists:products,id'],
-            'shift_id' => ['required', 'integer', 'exists:shifts,id'],
             'production_date' => ['required', 'date_format:Y-m-d'],
             'good_quantity' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'reject_quantity' => ['required', 'integer', 'min:0', 'max:4294967295'],

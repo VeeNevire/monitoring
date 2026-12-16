@@ -426,7 +426,40 @@ document.addEventListener('click', (e) => {
     const pembukaModal = target.closest('[data-buka-modal]');
     if (pembukaModal) {
         tutupSemuaDropdown();
-        bukaModal(document.getElementById(pembukaModal.dataset.bukaModal), pembukaModal);
+        const modal = document.getElementById(pembukaModal.dataset.bukaModal);
+        if (modal && pembukaModal.dataset.stokId) {
+            const selectStok = modal.querySelector('#j-stok');
+            if (selectStok instanceof HTMLSelectElement) {
+                selectStok.value = pembukaModal.dataset.stokId;
+            }
+        }
+        if (modal && pembukaModal.dataset.auditAction) {
+            const form = modal.querySelector('[data-audit-form]');
+            if (form instanceof HTMLFormElement) {
+                form.action = pembukaModal.dataset.auditAction;
+            }
+            const batchLabel = modal.querySelector('[data-audit-batch-label]');
+            if (batchLabel) {
+                batchLabel.textContent = pembukaModal.dataset.auditBatch || '—';
+            }
+            const tgl = modal.querySelector('#a-tgl');
+            if (tgl instanceof HTMLInputElement) {
+                tgl.value = pembukaModal.dataset.auditDate || '';
+            }
+            const qty = modal.querySelector('#a-qty');
+            if (qty instanceof HTMLInputElement) {
+                qty.value = pembukaModal.dataset.auditQty || '';
+            }
+            const notes = modal.querySelector('#a-notes');
+            if (notes instanceof HTMLInputElement) {
+                notes.value = pembukaModal.dataset.auditNotes || '';
+            }
+            const audit = modal.querySelector('#a-audit');
+            if (audit instanceof HTMLInputElement) {
+                audit.value = pembukaModal.dataset.auditCatatan || '';
+            }
+        }
+        bukaModal(modal, pembukaModal);
         return;
     }
     const penutupModal = target.closest('[data-tutup-modal]');
@@ -583,12 +616,58 @@ document.addEventListener(
     true,
 );
 
+/* ---------------------------------------------------- Submenu Sidebar */
+
+function aturSubmenu(kunci, buka) {
+    document.querySelectorAll(`[data-submenu-toggle="${kunci}"]`).forEach((btn) => {
+        btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
+        const chevron = btn.querySelector('[data-submenu-chevron]');
+        if (chevron) {
+            chevron.classList.toggle('rotate-180', buka);
+        }
+    });
+    document.querySelectorAll(`[data-submenu="${kunci}"]`).forEach((panel) => {
+        panel.hidden = !buka;
+    });
+}
+
+document.addEventListener('click', (e) => {
+    const toggle = e.target instanceof Element ? e.target.closest('[data-submenu-toggle]') : null;
+    if (!toggle) {
+        return;
+    }
+    const kunci = toggle.getAttribute('data-submenu-toggle');
+    if (!kunci) {
+        return;
+    }
+    const buka = toggle.getAttribute('aria-expanded') !== 'true';
+    aturSubmenu(kunci, buka);
+    try {
+        localStorage.setItem(`pms_submenu_${kunci}`, buka ? '1' : '0');
+    } catch {
+        /* abaikan bila storage penuh */
+    }
+});
+
 /* -------------------------------------------------------------- Mulai */
 
 function mulai() {
     toastAwal();
     toastSekali();
     angkaNaik();
+    document.querySelectorAll('[data-submenu-toggle]').forEach((btn) => {
+        const kunci = btn.getAttribute('data-submenu-toggle');
+        if (!kunci || btn.getAttribute('aria-expanded') === 'true') {
+            return;
+        }
+        try {
+            if (localStorage.getItem(`pms_submenu_${kunci}`) === '1') {
+                aturSubmenu(kunci, true);
+            }
+        } catch {
+            /* abaikan */
+        }
+    });
     document.querySelectorAll('[data-hitung-total]').forEach(hitungTotal);
     document.querySelectorAll('dialog[data-buka-awal]').forEach((d) => d.showModal());
     mulaiPembaruanOtomatis();

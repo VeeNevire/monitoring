@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DowntimeStatus;
+use App\Enums\MachineProcessType;
 use App\Enums\MachineStatus;
 use Database\Factories\MesinFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Table('mesin')]
-#[Fillable(['code', 'name', 'status', 'capacity_per_hour'])]
+#[Fillable(['code', 'name', 'process_type', 'status', 'capacity_per_hour'])]
 class Mesin extends Model
 {
     /** @use HasFactory<MesinFactory> */
@@ -26,6 +27,7 @@ class Mesin extends Model
     protected function casts(): array
     {
         return [
+            'process_type' => MachineProcessType::class,
             'status' => MachineStatus::class,
             'capacity_per_hour' => 'integer',
         ];

@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Table('target_produksi')]
-#[Fillable(['mesin_id', 'product_id', 'shift_id', 'target_date', 'target_quantity', 'created_by'])]
+#[Fillable([
+    'mesin_id', 'product_id', 'target_date',
+    'target_open_batches', 'jigs_per_batch', 'stay_per_jig', 'target_quantity', 'created_by',
+])]
 class TargetProduksi extends Model
 {
     /** @use HasFactory<TargetProduksiFactory> */
@@ -26,6 +29,9 @@ class TargetProduksi extends Model
     {
         return [
             'target_date' => 'date',
+            'target_open_batches' => 'integer',
+            'jigs_per_batch' => 'integer',
+            'stay_per_jig' => 'integer',
             'target_quantity' => 'integer',
         ];
     }
@@ -44,14 +50,6 @@ class TargetProduksi extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
-    }
-
-    /**
-     * @return BelongsTo<Shift, $this>
-     */
-    public function shift(): BelongsTo
-    {
-        return $this->belongsTo(Shift::class);
     }
 
     /**

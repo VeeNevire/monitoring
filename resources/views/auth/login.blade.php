@@ -21,7 +21,7 @@
                 <div class="mx-auto w-full max-w-[34rem]">
                     @include('partials.mesin-press', ['kode' => 'PRS-01', 'counter' => '393', 'lampu' => 'hijau', 'jalan' => true])
                 </div>
-                <p class="max-w-[30ch] text-h3 font-bold leading-snug">Setiap shift dimulai dari kondisi mesin yang jelas.</p>
+                <p class="max-w-[30ch] text-h3 font-bold leading-snug">Setiap proses dimulai dari kondisi mesin yang jelas.</p>
             </div>
         </div>
 

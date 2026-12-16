@@ -17,7 +17,7 @@ enum Role: string
         return match ($this) {
             self::Admin => 'Administrator Sistem',
             self::Supervisor => 'Supervisor Produksi',
-            self::Operator => 'Operator Shift',
+            self::Operator => 'Operator Produksi',
             self::Manager => 'Manajer Produksi',
         };
     }

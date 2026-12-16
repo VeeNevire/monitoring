@@ -90,14 +90,6 @@
                                 <input id="d-mulai" name="mulai" type="time" value="{{ $formDowntimeGagal ? old('mulai') : now()->format('H:i') }}" class="kolom angka" @error('mulai') aria-invalid="true" @enderror data-isi-jam-sekarang>
                             </x-bidang>
 
-                            <x-bidang label="Shift Kerja" for="d-shift" name="shift_id">
-                                <select id="d-shift" name="shift_id" class="kolom">
-                                    @foreach ($daftarShift as $s)
-                                        <option value="{{ $s->id }}" @selected((int) ($formDowntimeGagal ? old('shift_id') : $shiftDefault) === $s->id)>{{ $s->name }} ({{ $s->start_time }}-{{ $s->end_time }})</option>
-                                    @endforeach
-                                </select>
-                            </x-bidang>
-
                             <x-bidang label="Catatan / Gejala Kerusakan" for="d-alasan" name="action_taken" class="sm:col-span-2">
                                 <input id="d-alasan" name="action_taken" type="text" maxlength="1000" value="{{ $formDowntimeGagal ? old('action_taken') : '' }}"
                                     placeholder="Contoh: Sensor tekanan hidrolik error, valve macet" class="kolom">

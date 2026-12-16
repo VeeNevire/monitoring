@@ -3,8 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enums\DowntimeStatus;
+use App\Enums\GerekStage;
+use App\Enums\MachineProcessType;
 use App\Enums\MachineStatus;
 use App\Enums\NotificationType;
+use App\Enums\OpenStage;
 use App\Enums\ProduksiStatus;
 use App\Enums\Role;
 use App\Models\DowntimeLog;
@@ -13,7 +16,9 @@ use App\Models\Mesin;
 use App\Models\Notification;
 use App\Models\Product;
 use App\Models\ProduksiLog;
-use App\Models\Shift;
+use App\Models\ProsesJig;
+use App\Models\ProsesOpen;
+use App\Models\StokMasuk;
 use App\Models\TargetProduksi;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -51,13 +56,15 @@ class DatabaseSeeder extends Seeder
         });
 
         $machines = collect([
-            ['code' => 'MCH-001', 'name' => 'Mesin Cat Stay 1', 'status' => MachineStatus::Running, 'capacity_per_hour' => 120],
-            ['code' => 'MCH-002', 'name' => 'Mesin Oven 1', 'status' => MachineStatus::Running, 'capacity_per_hour' => 80],
-            ['code' => 'MCH-003', 'name' => 'Mesin Cat Stay 2', 'status' => MachineStatus::Idle, 'capacity_per_hour' => 120],
-            ['code' => 'MCH-004', 'name' => 'Mesin Oven 2', 'status' => MachineStatus::Running, 'capacity_per_hour' => 100],
+            ['code' => 'MCH-001', 'name' => 'Mesin Gerek', 'process_type' => MachineProcessType::Gerek, 'status' => MachineStatus::Running, 'capacity_per_hour' => 1500],
+            ['code' => 'MCH-002', 'name' => 'Mesin Open', 'process_type' => MachineProcessType::Open, 'status' => MachineStatus::Running, 'capacity_per_hour' => 1500],
         ])->mapWithKeys(function (array $data) {
             $mesin = Mesin::firstOrNew(['code' => $data['code']]);
-            $mesin->fill(['name' => $data['name'], 'capacity_per_hour' => $data['capacity_per_hour']]);
+            $mesin->fill([
+                'name' => $data['name'],
+                'process_type' => $data['process_type'],
+                'capacity_per_hour' => $data['capacity_per_hour'],
+            ]);
 
             if (! $mesin->exists) {
                 $mesin->status = $data['status'];
@@ -69,70 +76,135 @@ class DatabaseSeeder extends Seeder
         });
 
         $products = collect([
-            ['sku' => 'PRD-CHASSIS-01', 'name' => 'Chassis Frame Bracket', 'cycle_time' => 4.5, 'description' => 'Heavy duty steel bracket'],
-            ['sku' => 'PRD-PANEL-02', 'name' => 'Side Door Outer Panel', 'cycle_time' => 6.0, 'description' => 'Automotive door panel'],
-            ['sku' => 'PRD-ENGINE-03', 'name' => 'Engine Support Arm', 'cycle_time' => 3.2, 'description' => 'Precision forged arm'],
+            ['sku' => 'STY-SPN-01', 'name' => 'Stay Spion Depan', 'cycle_time' => 4.5, 'description' => 'Produk utama Stay Spion Depan untuk proses cat Mesin Gerek dan Mesin Open'],
         ])->mapWithKeys(fn (array $data) => [
             $data['sku'] => Product::updateOrCreate(['sku' => $data['sku']], $data),
         ]);
 
-        $shifts = collect([
-            ['name' => 'Shift 1 (Pagi)', 'start_time' => '07:00', 'end_time' => '15:00', 'planned_duration_minutes' => 480],
-            ['name' => 'Shift 2 (Sore)', 'start_time' => '15:00', 'end_time' => '23:00', 'planned_duration_minutes' => 480],
-            ['name' => 'Shift 3 (Malam)', 'start_time' => '23:00', 'end_time' => '07:00', 'planned_duration_minutes' => 480],
-        ])->mapWithKeys(fn (array $data) => [
-            $data['name'] => Shift::updateOrCreate(['name' => $data['name']], $data),
-        ]);
-
         $reasons = collect([
-            ['code' => 'BRK-001', 'category' => 'Breakdown', 'description' => 'Hydraulic pump mechanical failure'],
-            ['code' => 'STP-001', 'category' => 'Setup / Mold Change', 'description' => 'Tooling setup and die changeover'],
-            ['code' => 'MNT-001', 'category' => 'Maintenance', 'description' => 'Scheduled preventive lubrication & inspection'],
-            ['code' => 'MAT-001', 'category' => 'Material Shortage', 'description' => 'Sheet metal coils out of stock'],
-            ['code' => 'OPT-001', 'category' => 'Operator Delay', 'description' => 'Safety briefing & handover delay'],
-            ['code' => 'QLT-001', 'category' => 'Quality Adjustment', 'description' => 'Calibration for dimensional tolerance defect'],
+            ['code' => 'BRK-001', 'category' => 'Breakdown', 'description' => 'Kerusakan mekanis mesin'],
+            ['code' => 'STP-001', 'category' => 'Setup / Persiapan', 'description' => 'Penyiapan bak ACL / cat / jig'],
+            ['code' => 'MNT-001', 'category' => 'Maintenance', 'description' => 'Pembersihan bak & pemeliharaan rutin'],
+            ['code' => 'MAT-001', 'category' => 'Material Shortage', 'description' => 'Stok stay atau bahan cat habis'],
+            ['code' => 'OPT-001', 'category' => 'Operator Delay', 'description' => 'Penyesuaian antrean jig'],
+            ['code' => 'QLT-001', 'category' => 'Quality Adjustment', 'description' => 'Kalibrasi suhu oven 200°C / cairan plating'],
         ])->mapWithKeys(fn (array $data) => [
             $data['code'] => DowntimeReason::updateOrCreate(['code' => $data['code']], $data),
         ]);
 
         $today = today();
+        $dateCode = $today->format('Ymd');
 
         $target = TargetProduksi::query()
-            ->whereBelongsTo($machines['MCH-001'])
-            ->whereBelongsTo($products['PRD-CHASSIS-01'])
-            ->whereBelongsTo($shifts['Shift 1 (Pagi)'])
+            ->whereBelongsTo($machines['MCH-002'])
+            ->whereBelongsTo($products['STY-SPN-01'])
             ->whereDate('target_date', $today)
             ->first() ?? TargetProduksi::create([
-                'mesin_id' => $machines['MCH-001']->id,
-                'product_id' => $products['PRD-CHASSIS-01']->id,
-                'shift_id' => $shifts['Shift 1 (Pagi)']->id,
+                'mesin_id' => $machines['MCH-002']->id,
+                'product_id' => $products['STY-SPN-01']->id,
                 'target_date' => $today,
-                'target_quantity' => 1000,
+                'target_open_batches' => 6,
+                'jigs_per_batch' => 6,
+                'stay_per_jig' => 250,
+                'target_quantity' => 9000,
                 'created_by' => $users['supervisor']->id,
             ]);
 
+        $stok = StokMasuk::firstOrCreate(
+            ['batch_code' => "STK-{$dateCode}-001"],
+            [
+                'product_id' => $products['STY-SPN-01']->id,
+                'user_id' => $users['operator']->id,
+                'received_date' => $today,
+                'quantity' => 3000,
+                'remaining_quantity' => 1000,
+                'notes' => 'Stok Stay Spion Depan datang pagi',
+            ],
+        );
+
+        $openBatch = ProsesOpen::firstOrCreate(
+            ['batch_code' => "OPN-{$dateCode}-001"],
+            [
+                'mesin_id' => $machines['MCH-002']->id,
+                'product_id' => $products['STY-SPN-01']->id,
+                'user_id' => $users['operator']->id,
+                'stage' => OpenStage::Suhu200Selesai,
+                'jig_count' => 6,
+                'total_stay' => 1500,
+                'temperature_celsius' => 200,
+                'good_quantity' => 1485,
+                'reject_quantity' => 15,
+                'started_at' => now()->subHours(2),
+                'completed_at' => now()->subHour(),
+                'notes' => 'Batch 6 jig (250 pcs/jig) selesai oven 200 derajat',
+            ],
+        );
+
+        foreach (range(1, 6) as $i) {
+            ProsesJig::firstOrCreate(
+                ['jig_code' => sprintf('JIG-%s-%03d', $dateCode, $i)],
+                [
+                    'stok_masuk_id' => $stok->id,
+                    'product_id' => $products['STY-SPN-01']->id,
+                    'mesin_id' => $machines['MCH-001']->id,
+                    'user_id' => $users['operator']->id,
+                    'open_batch_id' => $openBatch->id,
+                    'stay_quantity' => 250,
+                    'stage' => GerekStage::Selesai,
+                    'acl_started_at' => now()->subHours(3),
+                    'acl_completed_at' => now()->subHours(3)->addMinutes(5),
+                    'gerek_completed_at' => now()->subHours(2),
+                ],
+            );
+        }
+
+        ProsesJig::firstOrCreate(
+            ['jig_code' => sprintf('JIG-%s-007', $dateCode)],
+            [
+                'stok_masuk_id' => $stok->id,
+                'product_id' => $products['STY-SPN-01']->id,
+                'mesin_id' => $machines['MCH-001']->id,
+                'user_id' => $users['operator']->id,
+                'stay_quantity' => 250,
+                'stage' => GerekStage::SiapOpen,
+                'acl_started_at' => now()->subMinutes(30),
+                'acl_completed_at' => now()->subMinutes(25),
+                'gerek_completed_at' => now()->subMinutes(10),
+            ],
+        );
+
+        ProsesJig::firstOrCreate(
+            ['jig_code' => sprintf('JIG-%s-008', $dateCode)],
+            [
+                'stok_masuk_id' => $stok->id,
+                'product_id' => $products['STY-SPN-01']->id,
+                'mesin_id' => $machines['MCH-001']->id,
+                'user_id' => $users['operator']->id,
+                'stay_quantity' => 250,
+                'stage' => GerekStage::Acl5Menit,
+                'acl_started_at' => now()->subMinutes(2),
+            ],
+        );
+
         $hasProductionLog = ProduksiLog::query()
-            ->whereBelongsTo($machines['MCH-001'])
-            ->whereBelongsTo($products['PRD-CHASSIS-01'])
-            ->whereBelongsTo($shifts['Shift 1 (Pagi)'])
-            ->whereDate('production_date', $today)
+            ->where('open_batch_id', $openBatch->id)
             ->exists();
 
         if (! $hasProductionLog) {
             ProduksiLog::create([
-                'mesin_id' => $machines['MCH-001']->id,
-                'product_id' => $products['PRD-CHASSIS-01']->id,
-                'shift_id' => $shifts['Shift 1 (Pagi)']->id,
-                'production_date' => $today,
+                'mesin_id' => $machines['MCH-002']->id,
+                'product_id' => $products['STY-SPN-01']->id,
                 'user_id' => $users['operator']->id,
                 'target_id' => $target->id,
-                'good_quantity' => 980,
-                'reject_quantity' => 20,
-                'total_quantity' => 1000,
-                'notes' => 'Produksi berjalan lancar, 20 pcs reject karena burr tajam',
+                'open_batch_id' => $openBatch->id,
+                'production_date' => $today,
+                'good_quantity' => 1485,
+                'reject_quantity' => 15,
+                'total_quantity' => 1500,
+                'notes' => "Selesai Mesin Open ({$openBatch->batch_code}, 6 jig, 200°C)",
                 'status' => ProduksiStatus::Verified,
                 'verified_by' => $users['supervisor']->id,
-                'verified_at' => now(),
+                'verified_at' => now()->subMinutes(45),
             ]);
         }
 
@@ -145,13 +217,12 @@ class DatabaseSeeder extends Seeder
         if (! $hasResolvedDowntime) {
             DowntimeLog::create([
                 'mesin_id' => $machines['MCH-001']->id,
-                'shift_id' => $shifts['Shift 1 (Pagi)']->id,
                 'reason_id' => $reasons['STP-001']->id,
                 'user_id' => $users['operator']->id,
-                'start_time' => now()->subHour(),
-                'end_time' => now(),
-                'duration_minutes' => 60,
-                'action_taken' => 'Penggantian die stamping cetakan selesai dilakukan oleh tim maintenance',
+                'start_time' => now()->subHours(4),
+                'end_time' => now()->subHours(3)->subMinutes(30),
+                'duration_minutes' => 30,
+                'action_taken' => 'Pengisian ulang cairan ACL dan pengecekan bak bilas',
                 'status' => DowntimeStatus::Resolved,
                 'resolved_by' => $users['supervisor']->id,
             ]);
@@ -163,7 +234,7 @@ class DatabaseSeeder extends Seeder
                 'title' => 'Selamat Datang di Production Monitoring System',
             ],
             [
-                'message' => 'Sistem monitoring produksi siap digunakan. Silakan kelola master data dan pantau dashboard.',
+                'message' => 'Sistem monitoring produksi Stay (Stok Masuk → Mesin Gerek → Mesin Open 200°C) siap digunakan.',
                 'type' => NotificationType::Info,
             ],
         );

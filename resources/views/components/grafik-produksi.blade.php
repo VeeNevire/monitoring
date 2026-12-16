@@ -4,14 +4,16 @@
     'keterangan' => null,
     'labelX' => 'Jam',
     'index' => 0,
+    'targetTotal' => null,
     'pesanKosong' => 'Belum ada output tercatat untuk periode ini.',
 ])
 @use('App\Support\Format')
 @php
     $data = array_values($data);
     $total = array_sum(array_column($data, 'aktual'));
-    $target = array_sum(array_column($data, 'target'));
-    $puncak = max([1, ...array_column($data, 'aktual'), ...array_column($data, 'target')]);
+    $pakaiTargetTotal = $targetTotal !== null && $targetTotal > 0;
+    $target = $pakaiTargetTotal ? (int) $targetTotal : array_sum(array_column($data, 'target'));
+    $puncak = max([1, ...array_column($data, 'aktual'), ...($pakaiTargetTotal ? [$target] : array_column($data, 'target'))]);
 
     // Skala sumbu Y "bulat": 1, 2, 2.5, 5, 10 × 10^n dengan 4 garis bantu.
     $kasar = $puncak / 4;
@@ -21,12 +23,17 @@
     $ticks = array_map(fn ($i) => $i * $langkah, range(4, 0));
 
     $n = max(1, count($data));
-    // Garis target bertangga: tiap batang punya segmen datar setinggi targetnya.
+    // Garis target: datar setinggi target harian bila targetTotal diisi, atau bertangga per segmen.
     $titik = [];
-    foreach ($data as $i => $d) {
-        $y = 100 - ($d['target'] / $atas * 100);
-        $titik[] = ($i / $n * 100).','.$y;
-        $titik[] = (($i + 1) / $n * 100).','.$y;
+    if ($pakaiTargetTotal) {
+        $yTarget = 100 - ($target / $atas * 100);
+        $titik = ['0,'.$yTarget, '100,'.$yTarget];
+    } else {
+        foreach ($data as $i => $d) {
+            $y = 100 - ($d['target'] / $atas * 100);
+            $titik[] = ($i / $n * 100).','.$y;
+            $titik[] = (($i + 1) / $n * 100).','.$y;
+        }
     }
 @endphp
 <x-kartu :index="$index" {{ $attributes }}>
@@ -66,13 +73,16 @@
                     @endforeach
                     <div class="absolute inset-0 flex items-end">
                         @foreach ($data as $d)
-                            @php $selisih = $d['aktual'] - $d['target']; @endphp
+                            @php
+                                $targetBar = $pakaiTargetTotal ? $target : $d['target'];
+                                $selisih = $d['aktual'] - $targetBar;
+                            @endphp
                             <div class="group relative flex h-full flex-1 items-end justify-center px-[12%] hover:bg-abu/70">
                                 <div class="w-full max-w-11 rounded-t-[4px] bg-sinyal" style="height: {{ min(100, $d['aktual'] / $atas * 100) }}%"></div>
                                 <div class="angka pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-max -translate-x-1/2 rounded-xl bg-tinta px-3.5 py-2.5 text-kecil text-putih shadow-lg group-hover:block">
                                     <p class="font-semibold">{{ $labelX }} {{ $d['jam'] }}</p>
                                     <p class="mt-1">Aktual {{ Format::angka($d['aktual']) }} pcs</p>
-                                    <p>Target {{ Format::angka($d['target']) }} pcs</p>
+                                    <p>{{ $pakaiTargetTotal ? 'Target Harian' : 'Target' }} {{ Format::angka($targetBar) }} pcs</p>
                                     <p class="text-putih/75">{{ $selisih >= 0 ? 'Lebih '.Format::angka($selisih) : 'Kurang '.Format::angka(-$selisih) }} pcs</p>
                                 </div>
                             </div>

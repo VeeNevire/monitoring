@@ -41,11 +41,11 @@ class NotificationService
             return;
         }
 
-        $target->loadMissing(['mesin', 'product', 'shift', 'creator']);
+        $target->loadMissing(['mesin', 'product', 'creator']);
 
         $this->create(
             'Target Produksi Tercapai! 🎯',
-            "Target produksi untuk Mesin {$target->mesin->name} - Produk {$target->product->name} pada Shift {$target->shift->name} telah tercapai ({$currentGoodQuantity}/{$target->target_quantity} pcs).",
+            "Target produksi untuk Mesin {$target->mesin->name} - Produk {$target->product->name} telah tercapai ({$currentGoodQuantity}/{$target->target_quantity} pcs).",
             NotificationType::TargetAchieved,
             $target->creator,
         );

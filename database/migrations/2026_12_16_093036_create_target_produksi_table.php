@@ -15,13 +15,15 @@ return new class extends Migration
             $table->id();
             $table->foreignId('mesin_id')->constrained('mesin')->cascadeOnDelete();
             $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
-            $table->foreignId('shift_id')->constrained('shifts')->cascadeOnDelete();
             $table->date('target_date');
+            $table->unsignedSmallInteger('target_open_batches')->default(6);
+            $table->unsignedSmallInteger('jigs_per_batch')->default(6);
+            $table->unsignedInteger('stay_per_jig')->default(250);
             $table->unsignedInteger('target_quantity');
             $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
 
-            $table->unique(['mesin_id', 'product_id', 'shift_id', 'target_date']);
+            $table->unique(['mesin_id', 'product_id', 'target_date']);
             $table->index('target_date');
         });
     }

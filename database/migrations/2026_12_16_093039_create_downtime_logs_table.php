@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('downtime_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('mesin_id')->constrained('mesin');
-            $table->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
             $table->foreignId('reason_id')->constrained('downtime_reasons');
             $table->foreignId('user_id')->constrained('users');
             $table->dateTime('start_time');

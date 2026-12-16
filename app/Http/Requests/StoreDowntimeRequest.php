@@ -22,7 +22,6 @@ class StoreDowntimeRequest extends FormRequest
         return [
             'mesin_id' => ['required', 'integer', 'exists:mesin,id'],
             'reason_id' => ['required', 'integer', 'exists:downtime_reasons,id'],
-            'shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
             'mulai' => ['nullable', 'date_format:H:i'],
             'action_taken' => ['nullable', 'string', 'max:1000'],
         ];

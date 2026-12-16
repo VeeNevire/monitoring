@@ -24,7 +24,7 @@ class DowntimeService
     /**
      * Catat downtime mesin. Downtime tanpa waktu selesai berstatus OPEN dan menghentikan mesin.
      *
-     * @param  array{mesin_id: int, reason_id: int, shift_id?: int|null, start_time: string|CarbonInterface, end_time?: string|CarbonInterface|null, action_taken?: string|null}  $data
+     * @param  array{mesin_id: int, reason_id: int, start_time: string|CarbonInterface, end_time?: string|CarbonInterface|null, action_taken?: string|null}  $data
      */
     public function create(User $reporter, array $data): DowntimeLog
     {
@@ -40,7 +40,6 @@ class DowntimeService
             $downtime = DowntimeLog::create([
                 'mesin_id' => $mesin->id,
                 'reason_id' => $reason->id,
-                'shift_id' => $data['shift_id'] ?? null,
                 'user_id' => $reporter->id,
                 'start_time' => $startTime,
                 'end_time' => $endTime,
