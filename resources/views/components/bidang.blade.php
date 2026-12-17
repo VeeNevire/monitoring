@@ -2,10 +2,10 @@
 @php
     $pesan = $name ? $errors->getBag($bag)->first($name) : null;
 @endphp
-<label for="{{ $for }}" {{ $attributes->class(['block text-kecil font-medium']) }}>
-    {{ $label }}
+<div {{ $attributes->class(['mb-3']) }}>
+    <label for="{{ $for }}" class="form-label">{{ $label }}</label>
     {{ $slot }}
     @if ($pesan)
-        <span id="{{ $for }}-salah" class="mt-1.5 block text-andon-merah" data-pesan-salah>{{ $pesan }}</span>
+        <div id="{{ $for }}-salah" class="invalid-feedback d-block" data-pesan-salah>{{ $pesan }}</div>
     @endif
-</label>
+</div>

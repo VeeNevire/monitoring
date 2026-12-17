@@ -49,14 +49,14 @@ class AppServiceProvider extends ServiceProvider
             $machineAlerts = collect()
                 ->concat($openDowntimes->map(fn (DowntimeLog $downtime) => [
                     'kunci' => "d{$downtime->id}",
-                    'warna' => 'bg-andon-merah',
+                    'warna' => 'bg-danger',
                     'judul' => "{$downtime->mesin->name} berhenti",
                     'isi' => $downtime->reason->description.', sejak '.$downtime->start_time->format('H.i').'.',
                     'mesin_id' => $downtime->mesin_id,
                 ]))
                 ->concat($machines->where('status', MachineStatus::Maintenance)->map(fn (Mesin $mesin) => [
                     'kunci' => "m{$mesin->id}",
-                    'warna' => 'bg-andon-kuning',
+                    'warna' => 'bg-warning',
                     'judul' => "{$mesin->name} dalam maintenance",
                     'isi' => $mesin->code,
                     'mesin_id' => $mesin->id,
@@ -78,7 +78,6 @@ class AppServiceProvider extends ServiceProvider
                     ->get(),
                 'shellAlertMesin' => $machineAlerts,
                 'shellPending' => $pendingCount > 0 && ! in_array($pendingKey, $dismissed, true) ? ['kunci' => $pendingKey, 'jumlah' => $pendingCount] : null,
-                'shellSidebarCiut' => request()->cookie('mp_sidebar_ciut') === '1',
             ]);
         });
     }

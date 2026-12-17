@@ -22,7 +22,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('dashboard'));
 
         // Preferensi tampilan sidebar dibaca dan ditulis langsung oleh JavaScript.
-        $middleware->encryptCookies(except: ['mp_sidebar_ciut']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

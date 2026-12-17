@@ -5,85 +5,81 @@
     $bisaKelola = auth()->user()->hasRole(Role::Admin, Role::Supervisor);
     $formGagal = old('_form') === 'target';
     $mesinOpenDefault = $daftarMesin->firstWhere('process_type', MachineProcessType::Open)?->id ?? $daftarMesin->first()?->id;
+    $kelasKolom = fn (string $nama) => $formGagal && $errors->has($nama) ? 'form-control is-invalid' : 'form-control';
 @endphp
 <x-layouts.app judul="Target Produksi" menu="target" :segar="null">
-    <x-kepala-halaman judul="Target Produksi Harian" deskripsi="Standar target harian: 6× masuk Mesin Open × 6 jig × 250 pcs = 9.000 pcs Stay Spion Depan per hari." />
+    <x-kepala-halaman judul="Target Produksi Harian" deskripsi="Standar target harian: 6x masuk Mesin Open x 6 jig x 250 pcs = 9.000 pcs Stay Spion Depan per hari." />
 
-    <form method="GET" action="{{ route('target.index') }}" role="search" aria-label="Filter target" class="mb-5 flex flex-wrap items-center gap-2" data-kirim-otomatis>
-        <input type="date" name="tanggal" aria-label="Tanggal Target" value="{{ $filter['tanggal'] }}" class="kolom-kecil angka">
-        <select name="mesin_id" aria-label="Mesin" class="kolom-kecil">
-            <option value="">Semua mesin</option>
-            @foreach ($daftarMesin as $m)
-                <option value="{{ $m->id }}" @selected($filter['mesin_id'] === $m->id)>[{{ $m->code }}] {{ $m->name }}</option>
-            @endforeach
-        </select>
+    <form method="GET" action="{{ route('target.index') }}" role="search" aria-label="Filter target" class="row g-2 align-items-center mb-3" data-kirim-otomatis>
+        <div class="col-auto">
+            <input type="date" name="tanggal" aria-label="Tanggal target" value="{{ $filter['tanggal'] }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-auto">
+            <select name="mesin_id" aria-label="Mesin" class="form-select form-select-sm">
+                <option value="">Semua mesin</option>
+                @foreach ($daftarMesin as $m)
+                    <option value="{{ $m->id }}" @selected($filter['mesin_id'] === $m->id)>[{{ $m->code }}] {{ $m->name }}</option>
+                @endforeach
+            </select>
+        </div>
         @if (array_filter($filter))
-            <a href="{{ route('target.index') }}" class="text-kecil font-semibold text-sinyal hover:underline">Hapus filter</a>
+            <div class="col-auto"><a href="{{ route('target.index') }}" class="small">Hapus filter</a></div>
         @endif
-        <noscript><button type="submit" class="tombol-garis">Terapkan</button></noscript>
+        <noscript><div class="col-auto"><button type="submit" class="btn btn-sm btn-secondary">Terapkan</button></div></noscript>
         @if ($bisaKelola)
-            <button type="button" data-buka-modal="modal-target" class="tombol-utama ml-auto">
-                <x-ikon name="plus" class="size-4" />
-                Tambah Target
-            </button>
+            <div class="col-auto ms-auto">
+                <button type="button" class="btn btn-sm btn-primary" data-buka-modal="modal-target">+ Tambah Target</button>
+            </div>
         @endif
     </form>
 
-    <x-kartu :index="1" judul="Daftar Target Produksi" :keterangan="$targets->total().' target terdaftar'">
+    <x-kartu judul="Daftar Target Produksi" :keterangan="$targets->total().' target terdaftar'">
         @if ($targets->isEmpty())
-            <x-kosong pesan="Belum ada target produksi yang ditentukan untuk filter ini." tinggi="h-56" />
+            <x-kosong pesan="Belum ada target produksi untuk filter ini." />
         @else
-            <div class="-mx-5 overflow-x-auto">
-                <table class="angka w-full min-w-[36rem] border-collapse text-left text-kecil">
-                    <thead>
-                        <tr class="border-b border-garis text-tinta-2">
-                            <th class="py-2.5 pl-5 pr-3 font-medium">Tanggal</th>
-                            <th class="px-3 py-2.5 font-medium">Mesin</th>
-                            <th class="px-3 py-2.5 font-medium">Produk</th>
-                            <th class="px-3 py-2.5 font-medium">Rincian Open &amp; Jig</th>
-                            <th class="px-3 py-2.5 text-right font-medium">Target / Hari</th>
-                            <th class="px-3 py-2.5 text-right font-medium">Capaian</th>
-                            <th class="px-3 py-2.5 text-center font-medium">Dibuat Oleh</th>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Mesin</th>
+                            <th>Produk</th>
+                            <th>Rincian Open &amp; Jig</th>
+                            <th class="text-end">Target / Hari</th>
+                            <th class="text-end">Capaian</th>
+                            <th>Dibuat Oleh</th>
                             @if ($bisaKelola)
-                                <th class="py-2.5 pl-3 pr-5 text-right font-medium">Aksi</th>
+                                <th class="text-end">Aksi</th>
                             @endif
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-garis">
+                    <tbody>
                         @foreach ($targets as $t)
+                            @php
+                                $kunciCapaian = $t->target_date->toDateString().'_'.$t->mesin_id.'_'.$t->product_id;
+                                $openSelesai = (int) ($openSelesaiPerTanggal[$kunciCapaian] ?? 0);
+                                $goodSelesai = (int) ($t->produksi_logs_sum_good_quantity ?? 0);
+                            @endphp
                             <tr>
-                                <td class="whitespace-nowrap py-3 pl-5 pr-3 font-semibold">{{ Format::tanggalPendek($t->target_date) }} {{ $t->target_date->format('Y') }}</td>
-                                <td class="px-3 py-3">
-                                    <span class="font-semibold text-tinta">{{ $t->mesin->name }}</span>
-                                    <span class="block text-[11px] text-tinta-2">{{ $t->mesin->code }}</span>
+                                <td class="text-nowrap">{{ Format::tanggalPendek($t->target_date) }} {{ $t->target_date->format('Y') }}</td>
+                                <td>{{ $t->mesin->name }}<div class="small text-muted">{{ $t->mesin->code }}</div></td>
+                                <td>{{ $t->product->name }}<div class="small text-muted">{{ $t->product->sku }}</div></td>
+                                <td>
+                                    {{ $t->target_open_batches }}x Open
+                                    <div class="small text-muted">{{ $t->jigs_per_batch }} jig/open, {{ Format::angka($t->stay_per_jig) }} pcs/jig</div>
                                 </td>
-                                <td class="px-3 py-3">
-                                    <span class="font-medium text-tinta">{{ $t->product->name }}</span>
-                                    <span class="block text-[11px] text-tinta-2">{{ $t->product->sku }}</span>
+                                <td class="text-end fw-bold">{{ Format::angka($t->target_quantity) }} pcs</td>
+                                <td class="text-end">
+                                    <span class="{{ $openSelesai >= $t->target_open_batches ? 'text-success fw-bold' : '' }}">{{ $openSelesai }} / {{ $t->target_open_batches }}x Open</span>
+                                    <div class="small text-muted">{{ Format::angka($goodSelesai) }} pcs bagus</div>
                                 </td>
-                                @php
-                                    $kunciCapaian = $t->target_date->toDateString().'_'.$t->mesin_id.'_'.$t->product_id;
-                                    $openSelesai = (int) ($openSelesaiPerTanggal[$kunciCapaian] ?? 0);
-                                    $goodSelesai = (int) ($t->produksi_logs_sum_good_quantity ?? 0);
-                                @endphp
-                                <td class="px-3 py-3 text-tinta-2">
-                                    <span class="font-semibold text-tinta">{{ $t->target_open_batches }}× Open</span>
-                                    <span class="block text-[11px]">{{ $t->jigs_per_batch }} jig/open · {{ Format::angka($t->stay_per_jig) }} pcs/jig</span>
-                                </td>
-                                <td class="px-3 py-3 text-right font-extrabold text-sinyal">{{ Format::angka($t->target_quantity) }} pcs</td>
-                                <td class="px-3 py-3 text-right">
-                                    <span class="font-semibold {{ $openSelesai >= $t->target_open_batches ? 'text-andon-hijau' : 'text-tinta' }}">{{ $openSelesai }} / {{ $t->target_open_batches }}× Open</span>
-                                    <span class="block text-[11px] text-tinta-2">{{ Format::angka($goodSelesai) }} pcs bagus</span>
-                                </td>
-                                <td class="px-3 py-3 text-center text-tinta-2">{{ $t->creator?->full_name ?? '-' }}</td>
+                                <td>{{ $t->creator?->full_name ?? '-' }}</td>
                                 @if ($bisaKelola)
-                                    <td class="py-3 pl-3 pr-5 text-right">
+                                    <td class="text-end">
                                         <form method="POST" action="{{ route('target.destroy', $t) }}" data-konfirmasi="Apakah Anda yakin ingin menghapus target ini?">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" title="Hapus Target" aria-label="Hapus target" class="cursor-pointer rounded-lg p-1.5 text-tinta-2 hover:bg-andon-merah/10 hover:text-andon-merah">
-                                                <x-ikon name="trash-2" class="size-4" />
-                                            </button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
                                         </form>
                                     </td>
                                 @endif
@@ -97,55 +93,46 @@
     </x-kartu>
 
     @if ($bisaKelola)
-        <x-modal id="modal-target" judul="Buat Target Produksi Harian" deskripsi="Standar: 6× masuk Mesin Open × 6 jig × 250 pcs = 9.000 pcs/hari." :buka="$formGagal">
-            <form method="POST" action="{{ route('target.store') }}" class="grid grid-cols-2 gap-3.5" data-kirim-sekali>
+        <x-modal id="modal-target" judul="Buat Target Produksi Harian" deskripsi="Standar: 6x masuk Mesin Open x 6 jig x 250 pcs = 9.000 pcs/hari." :buka="$formGagal">
+            <form method="POST" action="{{ route('target.store') }}" data-kirim-sekali data-hitung-target>
                 @csrf
                 <input type="hidden" name="_form" value="target">
-                <x-bidang label="Mesin" for="t-mesin" name="mesin_id" class="col-span-2">
-                    <select id="t-mesin" name="mesin_id" required class="kolom" @error('mesin_id') aria-invalid="true" @enderror>
+                <x-bidang label="Mesin" for="t-mesin" name="mesin_id">
+                    <select id="t-mesin" name="mesin_id" required class="form-select">
                         @foreach ($daftarMesin as $m)
                             <option value="{{ $m->id }}" @selected((int) ($formGagal ? old('mesin_id') : $mesinOpenDefault) === $m->id)>[{{ $m->code }}] {{ $m->name }}</option>
                         @endforeach
                     </select>
                 </x-bidang>
-                <x-bidang label="Produk" for="t-produk" name="product_id" class="col-span-2">
-                    <select id="t-produk" name="product_id" required class="kolom" @error('product_id') aria-invalid="true" @enderror>
+                <x-bidang label="Produk" for="t-produk" name="product_id">
+                    <select id="t-produk" name="product_id" required class="form-select">
                         @foreach ($daftarProduk as $prd)
-                            <option value="{{ $prd->id }}" @selected((int) ($formGagal ? old('product_id') : $daftarProduk->first()?->id) === $prd->id)>{{ $prd->sku }} — {{ $prd->name }}</option>
+                            <option value="{{ $prd->id }}" @selected((int) ($formGagal ? old('product_id') : $daftarProduk->first()?->id) === $prd->id)>{{ $prd->sku }} - {{ $prd->name }}</option>
                         @endforeach
                     </select>
                 </x-bidang>
-                <x-bidang label="Tanggal Target" for="t-tgl" name="target_date" class="col-span-2">
-                    <input id="t-tgl" name="target_date" type="date" required value="{{ $formGagal ? old('target_date') : today()->toDateString() }}" class="kolom angka" @error('target_date') aria-invalid="true" @enderror>
+                <x-bidang label="Tanggal target" for="t-tgl" name="target_date">
+                    <input id="t-tgl" name="target_date" type="date" required value="{{ $formGagal ? old('target_date') : today()->toDateString() }}" class="{{ $kelasKolom('target_date') }}">
                 </x-bidang>
-                <x-bidang label="Masuk Open / Hari" for="t-batches" name="target_open_batches">
-                    <input id="t-batches" name="target_open_batches" type="number" min="1" max="100" required value="{{ $formGagal ? old('target_open_batches') : 6 }}" class="kolom angka" oninput="window.hitungTargetHarian && window.hitungTargetHarian()">
-                </x-bidang>
-                <x-bidang label="Jig per Open" for="t-jigs" name="jigs_per_batch">
-                    <input id="t-jigs" name="jigs_per_batch" type="number" min="1" max="6" required value="{{ $formGagal ? old('jigs_per_batch') : 6 }}" class="kolom angka" oninput="window.hitungTargetHarian && window.hitungTargetHarian()">
-                </x-bidang>
-                <x-bidang label="Isi per Jig (pcs)" for="t-stay" name="stay_per_jig">
-                    <input id="t-stay" name="stay_per_jig" type="number" min="1" max="10000" required value="{{ $formGagal ? old('stay_per_jig') : 250 }}" class="kolom angka" oninput="window.hitungTargetHarian && window.hitungTargetHarian()">
-                </x-bidang>
-                <x-bidang label="Total Target (pcs/hari)" for="t-qty" name="target_quantity">
-                    <input id="t-qty" name="target_quantity" type="number" min="1" step="1" required value="{{ $formGagal ? old('target_quantity') : 9000 }}" class="kolom angka font-bold" @error('target_quantity') aria-invalid="true" @enderror>
-                </x-bidang>
-                <button type="submit" class="tombol-utama col-span-2 w-full" data-label-sibuk="Menyimpan Target…">
-                    <x-ikon name="plus" class="size-4" />
-                    Simpan Target
-                </button>
+                <div class="row">
+                    <x-bidang label="Masuk Open / hari" for="t-batches" name="target_open_batches" class="col-6">
+                        <input id="t-batches" name="target_open_batches" type="number" min="1" max="100" required value="{{ $formGagal ? old('target_open_batches') : 6 }}" class="{{ $kelasKolom('target_open_batches') }}" data-faktor-target>
+                    </x-bidang>
+                    <x-bidang label="Jig per Open" for="t-jigs" name="jigs_per_batch" class="col-6">
+                        <input id="t-jigs" name="jigs_per_batch" type="number" min="1" max="6" required value="{{ $formGagal ? old('jigs_per_batch') : 6 }}" class="{{ $kelasKolom('jigs_per_batch') }}" data-faktor-target>
+                    </x-bidang>
+                    <x-bidang label="Isi per jig (pcs)" for="t-stay" name="stay_per_jig" class="col-6">
+                        <input id="t-stay" name="stay_per_jig" type="number" min="1" max="10000" required value="{{ $formGagal ? old('stay_per_jig') : 250 }}" class="{{ $kelasKolom('stay_per_jig') }}" data-faktor-target>
+                    </x-bidang>
+                    <x-bidang label="Total target (pcs/hari)" for="t-qty" name="target_quantity" class="col-6">
+                        <input id="t-qty" name="target_quantity" type="number" min="1" step="1" required value="{{ $formGagal ? old('target_quantity') : 9000 }}" class="{{ $kelasKolom('target_quantity') }} fw-bold" data-total-target>
+                    </x-bidang>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" data-label-sibuk="Menyimpan...">Simpan Target</button>
+                </div>
             </form>
         </x-modal>
-        <script>
-            window.hitungTargetHarian = function () {
-                const b = parseInt(document.getElementById('t-batches')?.value || '0', 10);
-                const j = parseInt(document.getElementById('t-jigs')?.value || '0', 10);
-                const s = parseInt(document.getElementById('t-stay')?.value || '0', 10);
-                const qty = document.getElementById('t-qty');
-                if (qty && b > 0 && j > 0 && s > 0) {
-                    qty.value = b * j * s;
-                }
-            };
-        </script>
     @endif
 </x-layouts.app>

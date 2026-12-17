@@ -1,20 +1,19 @@
 /**
- * Perilaku halaman aplikasi (tanpa framework): toast, modal, dropdown, pembaruan otomatis,
- * form, tab laporan, sidebar, dan laci menu. Semua memakai delegasi event pada document
- * karena bagian [data-segar] diganti utuh saat halaman diperbarui.
+ * Script halaman aplikasi: memakai komponen Bootstrap (modal, dropdown, collapse, offcanvas, toast)
+ * ditambah pembaruan otomatis, form, tab laporan, dan halaman masuk.
+ * Event memakai delegasi pada document karena bagian [data-segar] diganti utuh saat diperbarui.
  */
+import * as bootstrap from 'bootstrap';
 
-const formatAngka = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
-const formatPersen = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const kurangiGerak = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.bootstrap = bootstrap;
 
 /* ------------------------------------------------------------------ Toast */
 
-const GAYA_TOAST = {
-    success: { ikon: 'text-andon-hijau', jalur: '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>' },
-    error: { ikon: 'text-andon-merah', jalur: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>' },
-    warning: { ikon: 'text-andon-kuning', jalur: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
-    info: { ikon: 'text-sinyal', jalur: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' },
+const WARNA_TOAST = {
+    success: 'text-bg-success',
+    error: 'text-bg-danger',
+    warning: 'text-bg-warning',
+    info: 'text-bg-primary',
 };
 
 export function tampilkanToast({ type = 'success', title, description = null }) {
@@ -22,45 +21,35 @@ export function tampilkanToast({ type = 'success', title, description = null }) 
     if (!wadah || !title) {
         return;
     }
-    const gaya = GAYA_TOAST[type] ?? GAYA_TOAST.info;
     const toast = document.createElement('div');
+    toast.className = `toast align-items-center border-0 ${WARNA_TOAST[type] ?? WARNA_TOAST.info}`;
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    toast.className = 'pointer-events-auto flex animate-toast items-start gap-3 rounded-2xl border border-garis bg-putih p-4 text-tinta shadow-[0_12px_32px_rgb(19_37_68/0.18)]';
+    toast.setAttribute('aria-atomic', 'true');
 
-    const ikon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    ikon.setAttribute('viewBox', '0 0 24 24');
-    ikon.setAttribute('fill', 'none');
-    ikon.setAttribute('stroke', 'currentColor');
-    ikon.setAttribute('stroke-width', '2');
-    ikon.setAttribute('stroke-linecap', 'round');
-    ikon.setAttribute('stroke-linejoin', 'round');
-    ikon.setAttribute('aria-hidden', 'true');
-    ikon.setAttribute('class', `mt-0.5 size-4.5 shrink-0 ${gaya.ikon}`);
-    ikon.innerHTML = gaya.jalur;
-
-    const teks = document.createElement('div');
-    teks.className = 'min-w-0 flex-1';
-    const judul = document.createElement('p');
-    judul.className = 'text-[14px] font-semibold';
+    const baris = document.createElement('div');
+    baris.className = 'd-flex';
+    const isi = document.createElement('div');
+    isi.className = 'toast-body';
+    const judul = document.createElement('strong');
     judul.textContent = title;
-    teks.append(judul);
+    isi.append(judul);
     if (description) {
-        const isi = document.createElement('p');
-        isi.className = 'mt-0.5 text-kecil text-tinta-2';
-        isi.textContent = description;
-        teks.append(isi);
+        const keterangan = document.createElement('div');
+        keterangan.className = 'small';
+        keterangan.textContent = description;
+        isi.append(keterangan);
     }
-
     const tutup = document.createElement('button');
     tutup.type = 'button';
-    tutup.setAttribute('aria-label', 'Tutup pemberitahuan');
-    tutup.className = '-m-1 cursor-pointer rounded-full p-1 text-tinta-2 hover:bg-abu hover:text-tinta';
-    tutup.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-3.5" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-    tutup.addEventListener('click', () => toast.remove());
-
-    toast.append(ikon, teks, tutup);
+    tutup.className = `btn-close ${type === 'warning' ? '' : 'btn-close-white'} me-2 m-auto`;
+    tutup.setAttribute('data-bs-dismiss', 'toast');
+    tutup.setAttribute('aria-label', 'Tutup');
+    baris.append(isi, tutup);
+    toast.append(baris);
     wadah.append(toast);
-    setTimeout(() => toast.remove(), type === 'error' ? 7000 : 4500);
+
+    toast.addEventListener('hidden.bs.toast', () => toast.remove());
+    bootstrap.Toast.getOrCreateInstance(toast, { delay: type === 'error' ? 7000 : 4500 }).show();
 }
 
 function toastAwal() {
@@ -91,23 +80,17 @@ function toastSekali(akar = document) {
     });
 }
 
-/* ------------------------------------------------------------ Modal dialog */
+/* ------------------------------------------------------------------ Modal */
 
-function bukaModal(dialog, pemicu = null) {
-    if (!dialog || dialog.open) {
-        return;
+function bukaModal(modal) {
+    if (modal) {
+        bootstrap.Modal.getOrCreateInstance(modal).show();
     }
-    siapkanModal(dialog, pemicu);
-    dialog.showModal();
 }
 
-/** Mengisi modal bersama (selesaikan downtime, tambah/edit mesin) sesuai tombol pemicunya. */
-function siapkanModal(dialog, pemicu) {
-    if (!pemicu) {
-        return;
-    }
-
-    const formSelesai = dialog.querySelector('[data-form-selesai-downtime]');
+/** Mengisi modal bersama (selesaikan downtime, tambah/edit mesin, audit stok, pasang jig) sesuai tombol pemicunya. */
+function siapkanModal(modal, pemicu) {
+    const formSelesai = modal.querySelector('[data-form-selesai-downtime]');
     if (formSelesai && pemicu.dataset.aksi) {
         formSelesai.action = pemicu.dataset.aksi;
         formSelesai.querySelector('[data-isi-id]').value = pemicu.dataset.id ?? '';
@@ -115,14 +98,14 @@ function siapkanModal(dialog, pemicu) {
         if (isian) {
             isian.value = isian.dataset.isiAwal;
         }
-        const deskripsi = dialog.querySelector('[data-modal-deskripsi]');
+        const deskripsi = modal.querySelector('[data-modal-deskripsi]');
         if (deskripsi && pemicu.dataset.mesin) {
             deskripsi.textContent = `${pemicu.dataset.mesin} akan ditandai kembali berjalan (RUNNING).`;
         }
         bersihkanKesalahan(formSelesai);
     }
 
-    const formMesin = dialog.querySelector('[data-form-mesin]');
+    const formMesin = modal.querySelector('[data-form-mesin]');
     if (formMesin && pemicu.dataset.mode) {
         const edit = pemicu.dataset.mode === 'edit';
         const isi = edit ? JSON.parse(pemicu.dataset.isi || '{}') : { code: '', name: '', capacity_per_hour: 100, status: 'IDLE' };
@@ -136,7 +119,7 @@ function siapkanModal(dialog, pemicu) {
                 kolom.value = nilai ?? '';
             }
         });
-        const judul = document.getElementById(`${dialog.id}-judul`);
+        const judul = document.getElementById(`${modal.id}-judul`);
         if (judul) {
             judul.textContent = edit ? 'Edit Mesin' : 'Tambah Mesin Baru';
         }
@@ -146,43 +129,37 @@ function siapkanModal(dialog, pemicu) {
         }
         bersihkanKesalahan(formMesin);
     }
+
+    if (pemicu.dataset.stokId) {
+        const selectStok = modal.querySelector('#j-stok');
+        if (selectStok instanceof HTMLSelectElement) {
+            selectStok.value = pemicu.dataset.stokId;
+        }
+    }
+
+    if (pemicu.dataset.auditAction) {
+        const form = modal.querySelector('[data-audit-form]');
+        if (form instanceof HTMLFormElement) {
+            form.action = pemicu.dataset.auditAction;
+        }
+        const batchLabel = modal.querySelector('[data-audit-batch-label]');
+        if (batchLabel) {
+            batchLabel.textContent = pemicu.dataset.auditBatch || '-';
+        }
+        const isian = { '#a-tgl': 'auditDate', '#a-qty': 'auditQty', '#a-notes': 'auditNotes', '#a-audit': 'auditCatatan' };
+        Object.entries(isian).forEach(([pemilih, kunci]) => {
+            const kolom = modal.querySelector(pemilih);
+            if (kolom instanceof HTMLInputElement) {
+                kolom.value = pemicu.dataset[kunci] || '';
+            }
+        });
+    }
 }
 
 /** Menghapus tanda kesalahan validasi lama saat modal dibuka untuk data lain. */
 function bersihkanKesalahan(form) {
-    form.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
+    form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
     form.querySelectorAll('[data-pesan-salah]').forEach((el) => el.remove());
-}
-
-/* ---------------------------------------------------------------- Dropdown */
-
-function tutupSemuaDropdown(kecuali = null) {
-    document.querySelectorAll('[data-dropdown]').forEach((dd) => {
-        if (dd === kecuali) {
-            return;
-        }
-        const menu = dd.querySelector('[data-dropdown-menu]');
-        if (menu && !menu.hidden) {
-            menu.hidden = true;
-            dd.querySelector('[data-dropdown-tombol]')?.setAttribute('aria-expanded', 'false');
-        }
-    });
-}
-
-function adaDropdownTerbuka() {
-    return [...document.querySelectorAll('[data-dropdown-menu]')].some((m) => !m.hidden);
-}
-
-/* -------------------------------------------------------------- Laci menu */
-
-function aturLaci(buka) {
-    const laci = document.querySelector('[data-laci]');
-    if (!laci) {
-        return;
-    }
-    laci.hidden = !buka;
-    document.querySelector('[data-buka-laci]')?.setAttribute('aria-expanded', buka ? 'true' : 'false');
-    document.body.classList.toggle('overflow-hidden', buka);
 }
 
 /* ------------------------------------------------------ Pembaruan otomatis */
@@ -193,11 +170,7 @@ function bolehDiperbarui() {
     if (document.hidden || sedangMemperbarui) {
         return false;
     }
-    if (document.querySelector('dialog[open]') || adaDropdownTerbuka()) {
-        return false;
-    }
-    const laci = document.querySelector('[data-laci]');
-    if (laci && !laci.hidden) {
+    if (document.querySelector('.modal.show, .dropdown-menu.show, .offcanvas.show, .offcanvas.showing')) {
         return false;
     }
     const aktif = document.activeElement;
@@ -265,10 +238,7 @@ function mulaiPembaruanOtomatis() {
 
 async function segarkanSekarang(tombol) {
     tombol.disabled = true;
-    const ikon = tombol.querySelector('[data-ikon-putar]');
-    ikon?.classList.add('animate-spin');
     const berhasil = await perbaruiHalaman({ paksa: true });
-    ikon?.classList.remove('animate-spin');
     tombol.disabled = false;
     if (berhasil) {
         tampilkanToast({ type: 'success', title: 'Data diperbarui' });
@@ -277,42 +247,7 @@ async function segarkanSekarang(tombol) {
     }
 }
 
-/* -------------------------------------------------------- Angka berjalan */
-
-function angkaNaik(akar = document) {
-    akar.querySelectorAll('[data-angka-naik]').forEach((el) => {
-        const akhir = Number(el.dataset.angkaNaik) || 0;
-        const persen = el.dataset.jenis === 'persen';
-        const tulis = (nilai) => {
-            el.textContent = persen ? `${formatPersen.format(nilai)}%` : formatAngka.format(nilai);
-        };
-        if (kurangiGerak() || akhir === 0) {
-            tulis(akhir);
-            return;
-        }
-        const durasi = 900;
-        const mulai = performance.now();
-        const langkah = (sekarang) => {
-            const t = Math.min(1, (sekarang - mulai) / durasi);
-            const mulus = 1 - (1 - t) ** 3;
-            tulis(akhir * mulus);
-            if (t < 1) {
-                requestAnimationFrame(langkah);
-            }
-        };
-        requestAnimationFrame(langkah);
-    });
-}
-
 /* --------------------------------------------------------------- Formulir */
-
-function hitungTotal(form) {
-    const total = [...form.querySelectorAll('[data-jumlah]')].reduce((jumlah, el) => jumlah + (parseInt(el.value, 10) || 0), 0);
-    const keluaran = form.querySelector('[data-total]');
-    if (keluaran) {
-        keluaran.textContent = formatAngka.format(total);
-    }
-}
 
 function tandaiSibuk(form, pengirim) {
     const tombol = pengirim ?? form.querySelector('[type="submit"]');
@@ -331,8 +266,7 @@ function tandaiSibuk(form, pengirim) {
             label.textContent = labelSibuk;
             return;
         }
-        [...tombol.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).forEach((n) => n.remove());
-        tombol.append(document.createTextNode(` ${labelSibuk}`));
+        tombol.textContent = labelSibuk;
     }, 0);
 }
 
@@ -350,6 +284,15 @@ function perbaruiJamSekarang() {
     });
 }
 
+/** Total target harian = masuk Open x jig per Open x isi per jig. */
+function hitungTarget(form) {
+    const nilai = [...form.querySelectorAll('[data-faktor-target]')].map((el) => parseInt(el.value, 10) || 0);
+    const total = form.querySelector('[data-total-target]');
+    if (total && nilai.every((n) => n > 0)) {
+        total.value = nilai.reduce((a, b) => a * b, 1);
+    }
+}
+
 /* ----------------------------------------------------------- Tab laporan */
 
 function pilihTab(tombol) {
@@ -357,6 +300,7 @@ function pilihTab(tombol) {
     const nilai = tombol.dataset.tab;
     daftar.querySelectorAll('[data-tab]').forEach((t) => {
         const dipilih = t === tombol;
+        t.classList.toggle('active', dipilih);
         t.setAttribute('aria-selected', dipilih ? 'true' : 'false');
         t.tabIndex = dipilih ? 0 : -1;
     });
@@ -371,27 +315,6 @@ function pilihTab(tombol) {
     history.replaceState(null, '', url);
 }
 
-/* ---------------------------------------------------------------- Sidebar */
-
-async function alihSidebar() {
-    const sidebar = document.querySelector('[data-sidebar]');
-    const konten = document.querySelector('[data-konten]');
-    if (!sidebar || !konten) {
-        return;
-    }
-    const ciut = sidebar.dataset.ciut !== '1';
-    sidebar.dataset.ciut = ciut ? '1' : '0';
-    document.cookie = `mp_sidebar_ciut=${ciut ? '1' : '0'}; path=/; max-age=31536000; samesite=lax`;
-    sidebar.classList.toggle('w-[76px]', ciut);
-    sidebar.classList.toggle('px-3', ciut);
-    sidebar.classList.toggle('w-64', !ciut);
-    sidebar.classList.toggle('px-4', !ciut);
-    konten.classList.toggle('lg:pl-[76px]', ciut);
-    konten.classList.toggle('lg:pl-64', !ciut);
-    // Isi sidebar (label, lencana) dirender server sesuai cookie.
-    await perbaruiHalaman({ paksa: true });
-}
-
 /* ------------------------------------------------------------ Halaman masuk */
 
 function pilihAkunDemo(tombol) {
@@ -402,7 +325,10 @@ function pilihAkunDemo(tombol) {
     form.querySelector('[data-input-username]').value = tombol.dataset.username;
     form.querySelector('[data-input-sandi]').value = tombol.dataset.password;
     tombol.closest('[data-akun-demo]').querySelectorAll('[data-username]').forEach((b) => {
-        b.setAttribute('aria-pressed', b === tombol ? 'true' : 'false');
+        const dipilih = b === tombol;
+        b.setAttribute('aria-pressed', dipilih ? 'true' : 'false');
+        b.classList.toggle('btn-primary', dipilih);
+        b.classList.toggle('btn-outline-primary', !dipilih);
     });
 }
 
@@ -410,9 +336,8 @@ function alihSandi(tombol) {
     const input = tombol.parentElement.querySelector('input');
     const tampil = input.type === 'password';
     input.type = tampil ? 'text' : 'password';
+    tombol.textContent = tampil ? 'Sembunyi' : 'Lihat';
     tombol.setAttribute('aria-label', tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-    tombol.querySelector('[data-ikon-lihat]')?.classList.toggle('hidden', tampil);
-    tombol.querySelector('[data-ikon-sembunyi]')?.classList.toggle('hidden', !tampil);
 }
 
 /* ------------------------------------------------------------ Delegasi */
@@ -425,87 +350,11 @@ document.addEventListener('click', (e) => {
 
     const pembukaModal = target.closest('[data-buka-modal]');
     if (pembukaModal) {
-        tutupSemuaDropdown();
         const modal = document.getElementById(pembukaModal.dataset.bukaModal);
-        if (modal && pembukaModal.dataset.stokId) {
-            const selectStok = modal.querySelector('#j-stok');
-            if (selectStok instanceof HTMLSelectElement) {
-                selectStok.value = pembukaModal.dataset.stokId;
-            }
+        if (modal) {
+            siapkanModal(modal, pembukaModal);
+            bukaModal(modal);
         }
-        if (modal && pembukaModal.dataset.auditAction) {
-            const form = modal.querySelector('[data-audit-form]');
-            if (form instanceof HTMLFormElement) {
-                form.action = pembukaModal.dataset.auditAction;
-            }
-            const batchLabel = modal.querySelector('[data-audit-batch-label]');
-            if (batchLabel) {
-                batchLabel.textContent = pembukaModal.dataset.auditBatch || '—';
-            }
-            const tgl = modal.querySelector('#a-tgl');
-            if (tgl instanceof HTMLInputElement) {
-                tgl.value = pembukaModal.dataset.auditDate || '';
-            }
-            const qty = modal.querySelector('#a-qty');
-            if (qty instanceof HTMLInputElement) {
-                qty.value = pembukaModal.dataset.auditQty || '';
-            }
-            const notes = modal.querySelector('#a-notes');
-            if (notes instanceof HTMLInputElement) {
-                notes.value = pembukaModal.dataset.auditNotes || '';
-            }
-            const audit = modal.querySelector('#a-audit');
-            if (audit instanceof HTMLInputElement) {
-                audit.value = pembukaModal.dataset.auditCatatan || '';
-            }
-        }
-        bukaModal(modal, pembukaModal);
-        return;
-    }
-    const penutupModal = target.closest('[data-tutup-modal]');
-    if (penutupModal) {
-        penutupModal.closest('dialog')?.close();
-        return;
-    }
-    // Klik pada latar dialog menutupnya.
-    if (target instanceof HTMLDialogElement && target.open) {
-        const kotak = target.getBoundingClientRect();
-        const diLuar = e.clientX < kotak.left || e.clientX > kotak.right || e.clientY < kotak.top || e.clientY > kotak.bottom;
-        if (diLuar) {
-            target.close();
-        }
-        return;
-    }
-
-    const tombolDropdown = target.closest('[data-dropdown-tombol]');
-    if (tombolDropdown) {
-        const dd = tombolDropdown.closest('[data-dropdown]');
-        const menu = dd.querySelector('[data-dropdown-menu]');
-        tutupSemuaDropdown(dd);
-        menu.hidden = !menu.hidden;
-        tombolDropdown.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
-        return;
-    }
-    if (!target.closest('[data-dropdown-menu]')) {
-        tutupSemuaDropdown();
-    }
-
-    if (target.closest('[data-buka-laci]')) {
-        aturLaci(true);
-        return;
-    }
-    if (target.closest('[data-tutup-laci]')) {
-        aturLaci(false);
-        return;
-    }
-    // Pindah halaman dari laci: tutup lacinya.
-    if (target.closest('[data-laci] a')) {
-        aturLaci(false);
-    }
-
-    const ciutkan = target.closest('[data-ciutkan]');
-    if (ciutkan) {
-        alihSidebar();
         return;
     }
 
@@ -517,6 +366,7 @@ document.addEventListener('click', (e) => {
 
     const tab = target.closest('[data-tabs] [data-tab]');
     if (tab) {
+        e.preventDefault();
         pilihTab(tab);
         return;
     }
@@ -538,15 +388,6 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        if (adaDropdownTerbuka()) {
-            const terbuka = [...document.querySelectorAll('[data-dropdown]')].find((dd) => !dd.querySelector('[data-dropdown-menu]')?.hidden);
-            tutupSemuaDropdown();
-            terbuka?.querySelector('[data-dropdown-tombol]')?.focus();
-        }
-        aturLaci(false);
-    }
-
     // Panah kiri/kanan berpindah tab laporan.
     const tab = e.target instanceof Element ? e.target.closest('[data-tabs] [data-tab]') : null;
     if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -588,9 +429,8 @@ document.addEventListener('input', (e) => {
     if (el.matches('[data-isi-jam-sekarang]')) {
         el.dataset.diubah = '1';
     }
-    const hitung = el.closest('[data-hitung-total]');
-    if (hitung && el.matches('[data-jumlah]')) {
-        hitungTotal(hitung);
+    if (el.matches('[data-faktor-target]')) {
+        hitungTarget(el.closest('form'));
     }
 });
 
@@ -605,47 +445,10 @@ document.addEventListener('change', (e) => {
     }
 });
 
-/* Form yang ditutup lewat modal tidak lagi dianggap sedang diisi. */
-document.addEventListener(
-    'close',
-    (e) => {
-        if (e.target instanceof HTMLDialogElement) {
-            e.target.querySelectorAll('form[data-kotor]').forEach((f) => delete f.dataset.kotor);
-        }
-    },
-    true,
-);
-
-/* ---------------------------------------------------- Submenu Sidebar */
-
-function aturSubmenu(kunci, buka) {
-    document.querySelectorAll(`[data-submenu-toggle="${kunci}"]`).forEach((btn) => {
-        btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
-        const chevron = btn.querySelector('[data-submenu-chevron]');
-        if (chevron) {
-            chevron.classList.toggle('rotate-180', buka);
-        }
-    });
-    document.querySelectorAll(`[data-submenu="${kunci}"]`).forEach((panel) => {
-        panel.hidden = !buka;
-    });
-}
-
-document.addEventListener('click', (e) => {
-    const toggle = e.target instanceof Element ? e.target.closest('[data-submenu-toggle]') : null;
-    if (!toggle) {
-        return;
-    }
-    const kunci = toggle.getAttribute('data-submenu-toggle');
-    if (!kunci) {
-        return;
-    }
-    const buka = toggle.getAttribute('aria-expanded') !== 'true';
-    aturSubmenu(kunci, buka);
-    try {
-        localStorage.setItem(`pms_submenu_${kunci}`, buka ? '1' : '0');
-    } catch {
-        /* abaikan bila storage penuh */
+/* Form di modal yang ditutup tidak lagi dianggap sedang diisi. */
+document.addEventListener('hidden.bs.modal', (e) => {
+    if (e.target instanceof Element) {
+        e.target.querySelectorAll('form[data-kotor]').forEach((f) => delete f.dataset.kotor);
     }
 });
 
@@ -654,22 +457,7 @@ document.addEventListener('click', (e) => {
 function mulai() {
     toastAwal();
     toastSekali();
-    angkaNaik();
-    document.querySelectorAll('[data-submenu-toggle]').forEach((btn) => {
-        const kunci = btn.getAttribute('data-submenu-toggle');
-        if (!kunci || btn.getAttribute('aria-expanded') === 'true') {
-            return;
-        }
-        try {
-            if (localStorage.getItem(`pms_submenu_${kunci}`) === '1') {
-                aturSubmenu(kunci, true);
-            }
-        } catch {
-            /* abaikan */
-        }
-    });
-    document.querySelectorAll('[data-hitung-total]').forEach(hitungTotal);
-    document.querySelectorAll('dialog[data-buka-awal]').forEach((d) => d.showModal());
+    document.querySelectorAll('.modal[data-buka-awal]').forEach(bukaModal);
     mulaiPembaruanOtomatis();
     setInterval(perbaruiJamSekarang, 30000);
 }

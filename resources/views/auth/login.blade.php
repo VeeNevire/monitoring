@@ -9,97 +9,68 @@
     ];
     $usernameAwal = old('username', $tampilkanDemo ? 'operator' : '');
 @endphp
-<x-layouts.dasar judul="Masuk" kelas-body="bg-putih text-tinta">
-    <div class="grid min-h-svh lg:grid-cols-2">
-        {{-- Panel mesin --}}
-        <div class="relative hidden p-4 lg:block">
-            <div class="panel-garis relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem_6rem_2rem_2rem] p-10 text-putih">
-                <a href="{{ route('landing') }}" class="flex items-center gap-2.5 self-start">
-                    <x-logo class="h-7 w-4 text-putih" />
-                    <span class="font-extrabold font-stretch-expanded">Monitoring Produksi</span>
-                </a>
-                <div class="mx-auto w-full max-w-[34rem]">
-                    @include('partials.mesin-press', ['kode' => 'PRS-01', 'counter' => '393', 'lampu' => 'hijau', 'jalan' => true])
-                </div>
-                <p class="max-w-[30ch] text-h3 font-bold leading-snug">Setiap proses dimulai dari kondisi mesin yang jelas.</p>
-            </div>
-        </div>
-
-        {{-- Form --}}
-        <main class="flex flex-col px-4 py-6 sm:px-10">
-            <a href="{{ route('landing') }}" class="inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-kecil font-medium text-tinta-2 ring-1 ring-garis hover:text-tinta">
-                <x-ikon name="arrow-left" class="size-4" />
-                Halaman awal
-            </a>
-
-            <div class="mx-auto my-auto w-full max-w-[28rem] animate-muncul py-10">
-                <a href="{{ route('landing') }}" class="flex items-center gap-2.5 lg:hidden">
+<x-layouts.dasar judul="Masuk">
+    <main class="container d-flex align-items-center justify-content-center py-5" style="min-height: 100vh">
+        <div style="width: 100%; max-width: 400px">
+            <div class="text-center mb-3">
+                <a href="{{ route('landing') }}" class="text-decoration-none text-body d-inline-flex align-items-center gap-2">
                     <x-logo />
-                    <span class="font-extrabold font-stretch-expanded">Monitoring Produksi</span>
+                    <span class="fs-4 fw-bold">Monitoring Produksi</span>
                 </a>
-                <h1 class="mt-8 text-h2 font-extrabold font-stretch-semi-expanded lg:mt-0">Masuk Sistem</h1>
-                <p class="mt-2 text-tinta-2">Masuk dengan nama pengguna atau email yang terdaftar.</p>
+            </div>
 
-                @if ($tampilkanDemo)
-                    <div class="mt-6 rounded-2xl border border-garis bg-permukaan/50 p-3">
-                        <p class="flex items-center gap-1.5 text-[11.5px] font-semibold text-tinta-2">
-                            <x-ikon name="sparkles" class="size-3.5 text-sinyal" />
-                            Pilih Akun Demo Seeder:
-                        </p>
-                        <div class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4" data-akun-demo>
-                            @foreach ($akunDemo as $akun)
-                                <button type="button" data-username="{{ $akun['username'] }}" data-password="password123" aria-pressed="{{ $usernameAwal === $akun['username'] ? 'true' : 'false' }}"
-                                    class="cursor-pointer rounded-lg bg-putih px-2.5 py-1.5 text-center text-[12px] font-semibold text-tinta-2 ring-1 ring-garis transition-all hover:text-tinta aria-pressed:bg-sinyal aria-pressed:text-putih aria-pressed:shadow-sm aria-pressed:ring-sinyal">
-                                    {{ $akun['label'] }}
-                                </button>
-                            @endforeach
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-1">Masuk</h1>
+                    <p class="text-muted small">Gunakan username atau email yang terdaftar.</p>
+
+                    @if ($tampilkanDemo)
+                        <div class="mb-3">
+                            <div class="small text-muted mb-1">Akun demo:</div>
+                            <div class="btn-group btn-group-sm w-100" role="group" aria-label="Akun demo" data-akun-demo>
+                                @foreach ($akunDemo as $akun)
+                                    <button type="button" class="btn {{ $usernameAwal === $akun['username'] ? 'btn-primary' : 'btn-outline-primary' }}"
+                                        data-username="{{ $akun['username'] }}" data-password="password123"
+                                        aria-pressed="{{ $usernameAwal === $akun['username'] ? 'true' : 'false' }}">{{ $akun['label'] }}</button>
+                                @endforeach
+                            </div>
                         </div>
-                    </div>
-                @endif
+                    @endif
 
-                <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-4" data-kirim-sekali>
-                    @csrf
-                    <label class="block text-kecil font-medium">
-                        Nama pengguna atau Email
-                        <input type="text" name="username" autocomplete="username" value="{{ $usernameAwal }}" placeholder="operator / admin" required autofocus
-                            class="kolom py-3" @error('username') aria-invalid="true" aria-describedby="salah-username" @enderror data-input-username>
-                        @error('username')
-                            <span id="salah-username" class="mt-1.5 block text-andon-merah">{{ $message }}</span>
-                        @enderror
-                    </label>
+                    <form method="POST" action="{{ route('login.store') }}" data-kirim-sekali>
+                        @csrf
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username atau email</label>
+                            <input type="text" id="username" name="username" autocomplete="username" value="{{ $usernameAwal }}" required autofocus
+                                @class(['form-control', 'is-invalid' => $errors->has('username')]) data-input-username>
+                            @error('username')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                    <label class="block text-kecil font-medium">
-                        Kata sandi
-                        <span class="relative block">
-                            <input type="password" name="password" autocomplete="current-password" value="{{ $tampilkanDemo && ! $errors->any() ? 'password123' : '' }}" placeholder="••••••••" required
-                                class="kolom py-3 pr-12" @error('password') aria-invalid="true" @enderror data-input-sandi>
-                            <button type="button" data-lihat-sandi aria-label="Tampilkan kata sandi"
-                                class="absolute right-2 top-1/2 mt-[3px] flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-tinta-2 hover:bg-abu hover:text-tinta">
-                                <x-ikon name="eye" class="size-4" data-ikon-lihat />
-                                <x-ikon name="eye-off" class="hidden size-4" data-ikon-sembunyi />
-                            </button>
-                        </span>
-                        @error('password')
-                            <span class="mt-1.5 block text-andon-merah">{{ $message }}</span>
-                        @enderror
-                    </label>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Kata sandi</label>
+                            <div class="input-group">
+                                <input type="password" id="password" name="password" autocomplete="current-password" value="{{ $tampilkanDemo && ! $errors->any() ? 'password123' : '' }}" required
+                                    @class(['form-control', 'is-invalid' => $errors->has('password')]) data-input-sandi>
+                                <button type="button" class="btn btn-outline-secondary" data-lihat-sandi aria-label="Tampilkan kata sandi">Lihat</button>
+                                @error('password')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
 
-                    <label class="flex items-center gap-2 text-kecil text-tinta-2">
-                        <input type="checkbox" name="remember" value="1" class="size-4 rounded border-garis accent-sinyal" @checked(old('remember'))>
-                        Ingat saya di perangkat ini
-                    </label>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="remember" value="1" id="remember" @checked(old('remember'))>
+                            <label class="form-check-label" for="remember">Ingat saya</label>
+                        </div>
 
-                    <button type="submit" class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-sinyal py-3 font-semibold text-putih shadow-[0_8px_20px_rgb(31_91_216/0.25)] hover:bg-sinyal-tua disabled:opacity-60" data-label-sibuk="Memverifikasi…">
-                        <x-ikon name="log-in" class="size-4" />
-                        Masuk ke Dashboard
-                    </button>
-                </form>
-
-                <div class="mt-6 flex items-center gap-2 rounded-2xl bg-abu px-4 py-3 text-kecil text-tinta-2">
-                    <x-ikon name="shield-check" class="size-4 text-andon-hijau" />
-                    <span>Sesi masuk diamankan dengan cookie terenkripsi dan perlindungan CSRF.</span>
+                        <button type="submit" class="btn btn-primary w-100" data-label-sibuk="Memproses...">Masuk ke Dashboard</button>
+                    </form>
                 </div>
             </div>
-        </main>
-    </div>
+
+            <p class="text-center mt-3 small"><a href="{{ route('landing') }}">Kembali ke halaman awal</a></p>
+        </div>
+    </main>
 </x-layouts.dasar>

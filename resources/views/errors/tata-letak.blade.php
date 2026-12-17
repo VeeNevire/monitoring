@@ -1,17 +1,16 @@
 {{-- Kerangka halaman galat. $kode, $judul, $pesan. --}}
-<x-layouts.dasar :judul="$judul" kelas-body="min-h-svh bg-permukaan text-tinta">
-    <main class="flex min-h-svh items-center justify-center px-4 py-16">
-        <div class="w-full max-w-md animate-muncul rounded-kartu border border-garis bg-putih p-8 text-center shadow-sm">
-            <x-logo class="mx-auto h-10 w-6 text-tinta" />
-            <p class="angka mt-6 text-[3rem] font-extrabold leading-none font-stretch-semi-expanded">{{ $kode }}</p>
-            <h1 class="mt-3 text-h3 font-bold">{{ $judul }}</h1>
-            <p class="mt-2 text-tinta-2">{{ $pesan }}</p>
-            <div class="mt-8 flex flex-wrap justify-center gap-2">
+<x-layouts.dasar :judul="$judul">
+    <main class="container d-flex align-items-center justify-content-center" style="min-height: 100vh">
+        <div class="card text-center" style="max-width: 420px">
+            <div class="card-body p-4">
+                <div class="display-4 fw-bold text-secondary">{{ $kode }}</div>
+                <h1 class="h4">{{ $judul }}</h1>
+                <p class="text-muted">{{ $pesan }}</p>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="tombol-utama">Kembali ke dashboard</a>
+                    <a href="{{ route('dashboard') }}" class="btn btn-primary">Kembali ke dashboard</a>
                 @else
-                    <a href="{{ route('login') }}" class="tombol-utama">Masuk</a>
-                    <a href="{{ route('landing') }}" class="tombol-garis">Halaman awal</a>
+                    <a href="{{ route('login') }}" class="btn btn-primary">Masuk</a>
+                    <a href="{{ route('landing') }}" class="btn btn-outline-secondary">Halaman awal</a>
                 @endauth
             </div>
         </div>

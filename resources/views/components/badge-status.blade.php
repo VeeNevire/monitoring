@@ -1,5 +1,10 @@
 @props(['status'])
-<span class="inline-flex items-center gap-2 text-kecil font-medium text-tinta">
-    <x-lampu :tingkat="$status->andon()" />
-    {{ $status->label() }}
-</span>
+@php
+    $warna = match ($status->andon()) {
+        'hijau' => 'text-bg-success',
+        'kuning' => 'text-bg-warning',
+        'merah' => 'text-bg-danger',
+        default => 'text-bg-secondary',
+    };
+@endphp
+<span class="badge {{ $warna }}">{{ $status->label() }}</span>

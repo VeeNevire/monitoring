@@ -8,5 +8,5 @@
         $toasts[] = ['type' => 'error', 'title' => 'Aksi gagal', 'description' => $errors->first('aksi')];
     }
 @endphp
-<div id="wadah-toast" aria-live="polite" class="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"></div>
+<div id="wadah-toast" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite"></div>
 <script type="application/json" id="data-toast">@json($toasts)</script>

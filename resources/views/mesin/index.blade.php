@@ -9,123 +9,108 @@
     $formDowntimeGagal = old('_form') === 'downtime';
 @endphp
 <x-layouts.app judul="Mesin" menu="mesin" :segar="10">
-    <x-kepala-halaman judul="Mesin" deskripsi="Pilih mesin untuk memantau detail operasional, mengubah status, atau mencatat downtime.">
+    <x-kepala-halaman judul="Mesin" deskripsi="Pilih mesin untuk melihat detail, mengubah status, atau mencatat downtime.">
         @if ($bisaKelola)
             <x-slot:aksi>
-                <a href="{{ route('master.index', ['tab' => 'mesin']) }}" class="tombol-garis">
-                    <x-ikon name="cog" class="size-4" />
-                    Kelola Master Mesin
-                </a>
+                <a href="{{ route('master.index', ['tab' => 'mesin']) }}" class="btn btn-outline-secondary btn-sm">Kelola Master Mesin</a>
             </x-slot:aksi>
         @endif
     </x-kepala-halaman>
 
-    <div id="segar-mesin-daftar" data-segar>
-        <x-status-mesin :index="0" :daftar-mesin="$daftarMesin" :oee-per-mesin="$oeePerMesin" :terpilih="$terpilih"
-            :tautan="fn ($m) => route('mesin.index', ['mesin' => $m->id, 'lingkup' => $lingkup])" />
-    </div>
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div id="segar-mesin-daftar" data-segar>
+                <x-status-mesin :daftar-mesin="$daftarMesin" :oee-per-mesin="$oeePerMesin" :terpilih="$terpilih"
+                    :tautan="fn ($m) => route('mesin.index', ['mesin' => $m->id, 'lingkup' => $lingkup])" />
+            </div>
+        </div>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-12">
-        <div class="lg:col-span-7">
-            <x-kartu :index="1" judul="Detail mesin">
+        <div class="col-lg-8">
+            <x-kartu judul="Detail mesin">
                 @if (! $terpilih)
-                    <x-kosong pesan="Pilih mesin di atas." tinggi="h-64" />
+                    <x-kosong pesan="Pilih mesin dari daftar." />
                 @else
                     <div id="segar-mesin-detail" data-segar>
-                        <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                             <div>
-                                <p class="text-h3 font-extrabold font-stretch-semi-expanded">{{ $terpilih->name }}</p>
-                                <div class="mt-2 flex items-center gap-2">
-                                    <x-badge-status :status="$terpilih->status" />
-                                    <span class="font-mono text-[12px] text-tinta-2">({{ $terpilih->status->value }})</span>
-                                </div>
+                                <h3 class="h5 mb-1">{{ $terpilih->name }}</h3>
+                                <x-badge-status :status="$terpilih->status" />
                             </div>
                             @if ($bisaKelola)
-                                <div class="flex flex-wrap gap-2">
-                                    <x-tombol-status-mesin :mesin="$terpilih" />
-                                </div>
+                                <x-tombol-status-mesin :mesin="$terpilih" />
                             @endif
                         </div>
 
-                        <dl class="angka mt-5 grid grid-cols-2 gap-3 border-y border-garis py-4 text-kecil">
-                            <div>
-                                <dt class="text-tinta-2">Kode</dt>
-                                <dd class="m-0 font-semibold">{{ $terpilih->code }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-tinta-2">Kapasitas Desain</dt>
-                                <dd class="m-0 font-semibold">{{ $terpilih->capacity_per_hour ? Format::angka($terpilih->capacity_per_hour).' pcs/jam' : '—' }}</dd>
-                            </div>
-                        </dl>
+                        <table class="table table-sm table-bordered mb-3">
+                            <tr>
+                                <th class="w-25 table-light">Kode</th>
+                                <td>{{ $terpilih->code }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">Kapasitas Desain</th>
+                                <td>{{ $terpilih->capacity_per_hour ? Format::angka($terpilih->capacity_per_hour).' pcs/jam' : '-' }}</td>
+                            </tr>
+                        </table>
                     </div>
 
                     @if ($terpilih->status === MachineStatus::Downtime)
-                        <div class="mt-5 rounded-2xl bg-andon-merah/[0.06] p-4 text-kecil">
-                            <div class="flex items-start gap-3">
-                                <x-ikon name="octagon-alert" class="mt-0.5 size-4 text-andon-merah" />
-                                <div>
-                                    <p class="font-semibold text-andon-merah">Mesin sedang mengalami DOWNTIME terbuka.</p>
-                                    <p class="mt-1 text-tinta-2">
-                                        Setelah perbaikan selesai di lantai produksi, klik tombol <span class="font-semibold text-tinta">"Selesaikan downtime"</span> di tabel riwayat di bawah. Sistem akan mencatat waktu selesai, menghitung durasi, dan mengembalikan status mesin ke RUNNING.
-                                    </p>
-                                </div>
-                            </div>
+                        <div class="alert alert-danger mb-0">
+                            <strong>Mesin sedang downtime.</strong>
+                            Setelah perbaikan selesai, klik tombol <strong>Selesaikan</strong> di tabel riwayat downtime di bawah.
+                            Mesin akan kembali berstatus RUNNING.
                         </div>
                     @elseif ($bisaCatat && $daftarAlasan->isNotEmpty())
-                        <form method="POST" action="{{ route('downtime.store') }}" class="mt-5 grid gap-4 sm:grid-cols-2" data-kirim-sekali>
+                        <h4 class="h6 mt-2">Catat mesin berhenti</h4>
+                        <form method="POST" action="{{ route('downtime.store') }}" data-kirim-sekali>
                             @csrf
                             <input type="hidden" name="_form" value="downtime">
                             <input type="hidden" name="mesin_id" value="{{ $terpilih->id }}">
-                            <p class="font-semibold sm:col-span-2">Catat Mesin Berhenti (Lapor Downtime)</p>
-
-                            <x-bidang label="Penyebab Downtime (Kategori Master)" for="d-reason" name="reason_id" class="sm:col-span-2">
-                                <select id="d-reason" name="reason_id" required class="kolom" @error('reason_id') aria-invalid="true" @enderror>
-                                    @foreach ($daftarAlasan as $r)
-                                        <option value="{{ $r->id }}" @selected((int) old('reason_id') === $r->id)>[{{ $r->code }}] {{ $r->category }} — {{ $r->description }}</option>
-                                    @endforeach
-                                </select>
-                            </x-bidang>
-
-                            <x-bidang label="Waktu Mulai Berhenti" for="d-mulai" name="mulai">
-                                <input id="d-mulai" name="mulai" type="time" value="{{ $formDowntimeGagal ? old('mulai') : now()->format('H:i') }}" class="kolom angka" @error('mulai') aria-invalid="true" @enderror data-isi-jam-sekarang>
-                            </x-bidang>
-
-                            <x-bidang label="Catatan / Gejala Kerusakan" for="d-alasan" name="action_taken" class="sm:col-span-2">
-                                <input id="d-alasan" name="action_taken" type="text" maxlength="1000" value="{{ $formDowntimeGagal ? old('action_taken') : '' }}"
-                                    placeholder="Contoh: Sensor tekanan hidrolik error, valve macet" class="kolom">
-                            </x-bidang>
-
-                            <div class="sm:col-span-2">
-                                <button type="submit" class="tombol-utama" data-label-sibuk="Menyimpan…">Catat Downtime</button>
+                            <div class="row">
+                                <x-bidang label="Penyebab downtime" for="d-reason" name="reason_id" class="col-md-8">
+                                    <select id="d-reason" name="reason_id" required @class(['form-select', 'is-invalid' => $errors->has('reason_id')])>
+                                        @foreach ($daftarAlasan as $r)
+                                            <option value="{{ $r->id }}" @selected((int) old('reason_id') === $r->id)>[{{ $r->code }}] {{ $r->category }} - {{ $r->description }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-bidang>
+                                <x-bidang label="Jam mulai berhenti" for="d-mulai" name="mulai" class="col-md-4">
+                                    <input id="d-mulai" name="mulai" type="time" value="{{ $formDowntimeGagal ? old('mulai') : now()->format('H:i') }}" @class(['form-control', 'is-invalid' => $errors->has('mulai')]) data-isi-jam-sekarang>
+                                </x-bidang>
+                                <x-bidang label="Catatan / gejala kerusakan" for="d-alasan" name="action_taken" class="col-12">
+                                    <input id="d-alasan" name="action_taken" type="text" maxlength="1000" value="{{ $formDowntimeGagal ? old('action_taken') : '' }}"
+                                        placeholder="Contoh: sensor tekanan error" class="form-control">
+                                </x-bidang>
                             </div>
+                            <button type="submit" class="btn btn-danger" data-label-sibuk="Menyimpan...">Catat Downtime</button>
                         </form>
                     @elseif ($bisaCatat)
-                        <p class="mt-5 text-kecil text-tinta-2">Belum ada alasan downtime di master data. Tambahkan dulu di Master Data &rsaquo; Alasan Downtime.</p>
+                        <div class="alert alert-warning mb-0">Belum ada alasan downtime. Tambahkan dulu di Master Data, Alasan Downtime.</div>
                     @endif
                 @endif
             </x-kartu>
+
+            <div id="segar-mesin-oee" data-segar>
+                <x-kartu-oee judul="OEE {{ $terpilih?->name ?? 'mesin' }}" keterangan="Kinerja mesin hari ini."
+                    :oee="$oeeTerpilih ? [
+                        'availability' => $oeeTerpilih['metrics']['availability'] / 100,
+                        'performance' => $oeeTerpilih['metrics']['performance'] / 100,
+                        'quality' => $oeeTerpilih['metrics']['quality'] / 100,
+                        'oee' => $oeeTerpilih['metrics']['oee'] / 100,
+                    ] : null" />
+            </div>
         </div>
-        <div class="lg:col-span-5" id="segar-mesin-oee" data-segar>
-            <x-kartu-oee :index="2" judul="OEE {{ $terpilih?->name ?? 'mesin' }}" keterangan="Kinerja operasional mesin hari ini."
-                :oee="$oeeTerpilih ? [
-                    'availability' => $oeeTerpilih['metrics']['availability'] / 100,
-                    'performance' => $oeeTerpilih['metrics']['performance'] / 100,
-                    'quality' => $oeeTerpilih['metrics']['quality'] / 100,
-                    'oee' => $oeeTerpilih['metrics']['oee'] / 100,
-                ] : null" />
-        </div>
-        <div class="lg:col-span-12" id="segar-mesin-downtime" data-segar>
-            <x-tabel-downtime :index="3" :downtimes="$downtimes" judul="Riwayat downtime" :bisa-tutup="$bisaCatat"
-                :keterangan="$lingkup === 'mesin' && $terpilih ? $terpilih->name : 'Semua mesin'">
-                <x-slot:aksi>
-                    <div role="radiogroup" aria-label="Tampilkan downtime" class="flex rounded-full bg-abu p-1 text-kecil font-semibold">
-                        @foreach (['mesin' => 'Mesin ini', 'semua' => 'Semua mesin'] as $nilai => $label)
-                            <a href="{{ route('mesin.index', ['mesin' => $terpilih?->id, 'lingkup' => $nilai]) }}" role="radio" aria-checked="{{ $lingkup === $nilai ? 'true' : 'false' }}"
-                                @class(['rounded-full px-3.5 py-1', 'bg-putih text-tinta shadow-sm' => $lingkup === $nilai, 'text-tinta-2 hover:text-tinta' => $lingkup !== $nilai])>{{ $label }}</a>
-                        @endforeach
-                    </div>
-                </x-slot:aksi>
-            </x-tabel-downtime>
-        </div>
+    </div>
+
+    <div id="segar-mesin-downtime" data-segar>
+        <x-tabel-downtime :downtimes="$downtimes" judul="Riwayat downtime" :bisa-tutup="$bisaCatat"
+            :keterangan="$lingkup === 'mesin' && $terpilih ? $terpilih->name : 'Semua mesin'">
+            <x-slot:aksi>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Tampilkan downtime">
+                    @foreach (['mesin' => 'Mesin ini', 'semua' => 'Semua mesin'] as $nilai => $label)
+                        <a href="{{ route('mesin.index', ['mesin' => $terpilih?->id, 'lingkup' => $nilai]) }}" class="btn {{ $lingkup === $nilai ? 'btn-primary' : 'btn-outline-primary' }}">{{ $label }}</a>
+                    @endforeach
+                </div>
+            </x-slot:aksi>
+        </x-tabel-downtime>
     </div>
 </x-layouts.app>
